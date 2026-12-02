@@ -16,6 +16,14 @@ public class SaveCodecTest {
         ByteArrayOutputStream bomb=new ByteArrayOutputStream();try(GZIPOutputStream g=new GZIPOutputStream(bomb)){g.write(new byte[SaveCodec.LIMIT+1]);}fails(bomb.toByteArray());
         try{SaveCodec.encode("x".repeat(SaveCodec.LIMIT+1));throw new AssertionError();}catch(IOException expected){}
         fails(new byte[SaveCodec.LIMIT+1]);
-        System.out.println("SaveCodec: 8 comprobaciones superadas; muestra repetitiva "+large.length()+" caracteres -> "+c.length+" bytes (no es un benchmark de partida real).");
+        fails(new byte[]{(byte)0xc3,0x28});
+        ByteArrayOutputStream invalid=new ByteArrayOutputStream();try(GZIPOutputStream g=new GZIPOutputStream(invalid)){g.write(new byte[]{(byte)0xc3,0x28});}fails(invalid.toByteArray());
+        try{SaveCodec.encode("\uD800");throw new AssertionError();}catch(IOException expected){}
+        check(Arrays.equals(SaveCodec.readBounded(new ByteArrayInputStream(new byte[SaveCodec.LIMIT])),new byte[SaveCodec.LIMIT]));
+        try{SaveCodec.readBounded(new ByteArrayInputStream(new byte[SaveCodec.LIMIT+1]));throw new AssertionError();}catch(IOException expected){}
+        InputStream stalled=new InputStream(){public int read(){return 0;}public int read(byte[] b,int off,int len){return 0;}};
+        try{SaveCodec.readBounded(stalled);throw new AssertionError();}catch(IOException expected){}
+        check(raw.equals(SaveCodec.decodeUtf8(SaveCodec.encodeUtf8(raw))));
+        System.out.println("SaveCodec: 15 comprobaciones superadas; muestra repetitiva "+large.length()+" caracteres -> "+c.length+" bytes (no es un benchmark de partida real).");
     }
 }
