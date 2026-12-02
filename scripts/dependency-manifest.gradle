@@ -1,0 +1,35 @@
+import groovy.json.JsonOutput
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.result.UnresolvedDependencyResult
+
+gradle.projectsEvaluated {
+    def app = rootProject.findProject(':app')
+    app.tasks.register('agDependencyManifest') {
+        doLast {
+            def records = [:]
+            def collect = { cfg, scope ->
+                if (cfg == null) throw new GradleException("Missing dependency configuration: " + scope)
+                def resolved = cfg.incoming.resolutionResult
+                if (resolved.allDependencies.any { it instanceof UnresolvedDependencyResult }) {
+                    throw new GradleException("Unresolved dependencies in " + scope)
+                }
+                resolved.allComponents.each { component ->
+                    def id = component.id
+                    if (id instanceof ModuleComponentIdentifier) {
+                        def key = [id.group, id.module, id.version]
+                        if (!records.containsKey(key)) records[key] = [group:id.group, name:id.module, version:id.version, scopes:[]]
+                        if (!records[key].scopes.contains(scope)) records[key].scopes.add(scope)
+                    }
+                }
+            }
+            collect(rootProject.buildscript.configurations.getByName('classpath'), 'root-build')
+            collect(app.buildscript.configurations.getByName('classpath'), 'app-build')
+            collect(app.configurations.getByName('debugRuntimeClasspath'), 'debug-runtime')
+            def rows = records.values().sort { [it.group, it.name, it.version] }
+            if (!rows.any { it.group == 'com.android.tools.build' && it.name == 'gradle' }) {
+                throw new GradleException("Android Gradle Plugin absent from inventory")
+            }
+            new File(rootProject.projectDir,'resolved-maven.json').text = JsonOutput.prettyPrint(JsonOutput.toJson(rows))
+        }
+    }
+}

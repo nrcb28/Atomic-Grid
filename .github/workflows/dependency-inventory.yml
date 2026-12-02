@@ -24,10 +24,18 @@ jobs:
         run: |
           gradle --no-daemon -PnativeMath=false :app:dependencies --configuration debugRuntimeClasspath > android-runtime-dependencies.txt
           gradle --no-daemon -PnativeMath=false :app:buildEnvironment > android-build-dependencies.txt
+      - name: Resolve package coordinates and generate SBOM / OSV report
+        run: |
+          gradle --no-daemon -PnativeMath=false -I scripts/dependency-manifest.gradle :app:agDependencyManifest
+          python3 scripts/dependency-audit.py
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: dependency-inventory
           path: |
             rust-metadata.json
             android-runtime-dependencies.txt
             android-build-dependencies.txt
+            resolved-maven.json
+            atomic-grid-sbom.json
+            osv-report.json

@@ -224,7 +224,7 @@ public final class MainActivity extends Activity {
     @Override public void onBackPressed(){if(game==null){super.onBackPressed();return;}game.evaluateJavascript("window.nativeBack?window.nativeBack():false",v->{if(!"true".equals(v))new AlertDialog.Builder(this).setTitle("Salir de Atomic Grid").setMessage("La partida se guarda automáticamente.").setNegativeButton("Continuar",null).setPositiveButton("Salir",(d,w)->finish()).show();});}
     @Override public void onTrimMemory(int level){
         super.onTrimMemory(level);
-        if(level>=android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)js("if(window.memoryPressure)window.memoryPressure()");
+        if(level==android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW||level==android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL||level>=android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND)js("if(window.memoryPressure)window.memoryPressure()");
     }
     @Override public void onLowMemory(){super.onLowMemory();js("if(window.memoryPressure)window.memoryPressure()");}
     @Override protected void onPause(){js("if(window.pauseGame)window.pauseGame()");if(game!=null)game.onPause();super.onPause();}
