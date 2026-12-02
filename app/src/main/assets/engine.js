@@ -22,6 +22,10 @@ Object.assign(C,{
  mall:{name:'Centro comercial',icon:'▤',cost:22000,days:3,color:'#d5b993',crew:2,requires:'retailServices',desc:'Ingresos por servicios comerciales y bienestar del personal.'},
  robotics:{name:'Laboratorio de robótica',icon:'⚙',cost:34000,days:4,color:'#abb4e5',crew:2,requires:'roboticsResearch',desc:'Investigación general de robótica e informática.'}
 });
+Object.assign(C,{
+ academy:{name:'Academia técnica',icon:'▣',cost:24000,days:3,color:'#a6bba1',crew:2,requires:'technicalEducation',desc:'Investigación general y descuento en cursos del personal.'},
+ telecom:{name:'Centro de telecomunicaciones',icon:'⌁',cost:27000,days:3,color:'#8aaec9',crew:1,requires:'digitalNetworks',desc:'Ingresos por servicios digitales e investigación general.'}
+});
 const TECH={automation:{name:'Automatización',cost:12,cash:6500,desc:'Aumenta la capacidad de las plantas de juego.'},durability:{name:'Mantenimiento predictivo',cost:16,cash:8500,desc:'Reduce el desgaste de los activos.'},market:{name:'Gestión comercial',cost:20,cash:10000,desc:'Mejora el valor comercial de las ventas.'}};
 Object.assign(TECH,{renewables:{name:'Energías renovables',cost:14,cash:7500,desc:'Mejora un 15% la producción solar y eólica de juego.'},training:{name:'Formación técnica',cost:10,cash:5000,desc:'Reduce el desgaste de los equipos.'},storage:{name:'Almacenamiento avanzado',cost:18,cash:9000,desc:'Aumenta la capacidad de cada almacén eléctrico a 240 MWh.'}});
 Object.assign(TECH,{
@@ -52,6 +56,15 @@ Object.assign(TECH,{
  freightDigital:{name:'Gestión digital de flotas',cost:30,cash:14000,branch:'Logística',requires:['maritimeTrade','airFreight'],desc:'Reduce un 10% las tasas de exportación marítima y aérea.'},
  serviceDesign:{name:'Diseño de servicios urbanos',cost:24,cash:10500,branch:'Urbanismo',requires:['retailServices','communityPlanning'],desc:'Reduce un 10% el coste diario de centros comerciales.'}
 });
+Object.assign(TECH,{
+ technicalEducation:{name:'Formación técnica avanzada',cost:22,cash:9500,branch:'Ciencia',requires:['academic','training'],desc:'Desbloquea la academia técnica.'},
+ digitalNetworks:{name:'Redes digitales',cost:26,cash:11000,branch:'Ciencia',requires:['computingResearch'],desc:'Desbloquea el centro de telecomunicaciones.'},
+ predictiveService:{name:'Gestión predictiva de activos',cost:28,cash:12500,branch:'Empresa',requires:['serviceIndustry','dataAnalysis'],desc:'Reduce un 15% el coste general de reparaciones.'},
+ digitalLearning:{name:'Aprendizaje digital',cost:30,cash:14000,branch:'Ciencia',requires:['technicalEducation','digitalNetworks'],desc:'Los cursos virtuales requieren dos días en lugar de tres.'}
+});
+function repairCost(s,b){return Math.ceil((100-b.condition)*45*(s.tech.includes('predictiveService')?.85:1))}
+function courseCost(s){return s.buildings.some(b=>b.kind==='academy'&&active(b))?1800:2500}
+function assetStatus(b){return b.closed?'closed':b.remaining?'construction':b.condition<20?'critical':!b.enabled?'paused':b.condition<35?'repair':'active'}
 function coastal(s,i){let n=s.world.size;if(!isint(i)||!s.tiles[i]||s.tiles[i].terrain==='water')return false;return [i-n,i+n,i-1,i+1].some(j=>adjacent(i,j,n)&&s.tiles[j]?.terrain==='water')}
 function serviceCost(s,cost){return Math.ceil(cost*(s.tech.includes('efficientServices')?.85:1))}
 function logisticsKind(kind){return kind==='depot'||kind==='terminal'}
@@ -78,6 +91,10 @@ Object.assign(MISSIONS,{
  airHub:{name:'Conexiones aéreas',reward:7500,done:s=>s.buildings.some(b=>b.kind==='airport'&&ready(b))},
  innovationDistrict:{name:'Distrito de innovación',reward:7500,done:s=>s.buildings.some(b=>b.kind==='robotics'&&ready(b))&&s.tech.includes('roboticsResearch')},
  urbanTrade:{name:'Comercio urbano',reward:4500,done:s=>s.buildings.some(b=>b.kind==='mall'&&ready(b))}
+});
+Object.assign(MISSIONS,{
+ educationHub:{name:'Capital humano',reward:5500,done:s=>s.buildings.some(b=>b.kind==='academy'&&ready(b))&&s.management.skill>=1},
+ connectedRegion:{name:'Región conectada',reward:6500,done:s=>s.buildings.some(b=>b.kind==='telecom'&&ready(b))&&s.tech.includes('digitalLearning')}
 });
 const GOODS={ore:'Mineral',material:'Material tratado',certified:'Lotes certificados',components:'Componentes virtuales',fuel:'Créditos de combustible',used:'Material usado',stored:'Custodia',tailings:'Subproductos'};
 const MAX_DAY=10000000, MAX_COUNT=1000000000, MAX_MONEY=1000000000000, MAX_SHIPMENTS=2048, MAX_BUILDINGS=20000, MAX_SAVE=8*1024*1024;
@@ -109,7 +126,7 @@ const POLICY={standard:{name:'Estándar',cost:0},wellbeing:{name:'Bienestar',cos
 function landImpact(s){return Object.fromEntries(s.tiles.map((t,i)=>[i,Math.max(0,t.initial-t.reserve-(s.management.restored[i]||0))]));}
 function impact(s){return s.extracted-s.management.restoration;}
 function forecast(s){let h=s.history.slice(-14);if(!h.length)return {average:0,days:null,projected:s.cash,observations:0};let average=money(h.reduce((n,x)=>n+x.net,0)/h.length);return {average,days:average<0?Math.floor(s.cash/-average):null,projected:money(s.cash+average*30),observations:h.length};}
-function managementTick(s,revenue,expense,paid){let m=s.management;if(m.training>0&&--m.training===0){m.skill++;m.courses++;log(s,'Curso general de gestión completado','success')}m.morale=clamp(m.morale+(!paid&&s.staff>0?-4:m.policy==='wellbeing'?2:m.policy==='economy'?-2:0)-(crewUsed(s)>s.staff?2:0),0,100);for(let o of m.orders.filter(o=>o.due<=s.day)){let b=get(s,o.building);if(b&&ready(b)&&!b.closed){let cost=Math.ceil((100-b.condition)*45);if(debit(s,cost)){b.condition=100;m.completed++;log(s,'Orden de mantenimiento completada #'+o.id,'success')}else log(s,'Orden sin fondos #'+o.id,'warning')} }m.orders=m.orders.filter(o=>o.due>s.day);m.history.push({day:s.day,income:money(s.revenue-revenue),expense:money(s.expense-expense),cash:s.cash,morale:m.morale,impact:impact(s)});m.history=m.history.slice(-90);}
+function managementTick(s,revenue,expense,paid){let m=s.management;if(m.training>0&&--m.training===0){m.skill++;m.courses++;log(s,'Curso general de gestión completado','success')}m.morale=clamp(m.morale+(!paid&&s.staff>0?-4:m.policy==='wellbeing'?2:m.policy==='economy'?-2:0)-(crewUsed(s)>s.staff?2:0),0,100);for(let o of m.orders.filter(o=>o.due<=s.day)){let b=get(s,o.building);if(b&&ready(b)&&!b.closed){let cost=repairCost(s,b);if(debit(s,cost)){b.condition=100;m.completed++;log(s,'Orden de mantenimiento completada #'+o.id,'success')}else log(s,'Orden sin fondos #'+o.id,'warning')} }m.orders=m.orders.filter(o=>o.due>s.day);m.history.push({day:s.day,income:money(s.revenue-revenue),expense:money(s.expense-expense),cash:s.cash,morale:m.morale,impact:impact(s)});m.history=m.history.slice(-90);}
 function mechanics(m,v){if(![m,v].every(Number.isFinite)||m<0||v<0)throw Error('Valores inválidos');let energy=.5*m*v*v,momentum=m*v;if(!Number.isFinite(energy)||!Number.isFinite(momentum))throw Error('Resultado fuera de rango');return {energy,momentum};}
 function statistics(xs){if(!Array.isArray(xs)||xs.length<1||xs.length>1000||!xs.every(x=>Number.isFinite(x)&&Math.abs(x)<=1e100))throw Error('Introduce entre 1 y 1000 valores finitos');let mean=xs.reduce((a,b)=>a+b,0)/xs.length,sd=Math.sqrt(xs.reduce((a,b)=>a+(b-mean)**2,0)/xs.length),sorted=[...xs].sort((a,b)=>a-b),mid=Math.floor(xs.length/2);return {mean,sd,median:xs.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2,min:sorted[0],max:sorted.at(-1)};}
 function level(s,b){return s.expansion.levels[b.id]||1}
@@ -156,13 +173,17 @@ function international(s,a){
  if(!debit(s,quote.fee))return 'Capital insuficiente';
  add(s,a.good,-n);
  let sh={good:a.good,amount:n,arrival:s.day+quote.days,price:money(TRADE_GOODS[a.good]*REGIONS[a.region].mult),region:a.region};
- if(mode!=='land')sh.transport=mode;
+ if(mode!=='land'){sh.transport=mode;sh.origin=s.buildings.find(b=>b.kind===TRANSPORT[mode].kind&&active(b)).id;sh.depart=s.day;}
  s.shipments.push(sh);log(s,'Exportación '+TRANSPORT[mode].name+' hacia '+REGIONS[a.region].name);return null
 }
-function moduleBuild(s,a){let b=get(s,a.id);if(!b||!ready(b)||!['mine','plant','depot','lab','solar','wind','recycle','battery','terminal','clinic','housing','computing','waterworks','workshop','campus','weather','office','park','port','airport','mall','robotics'].includes(b.kind)||!['service','office','garden'].includes(a.key))return 'Módulo no disponible';let m=s.world.modules[b.id]||[];if(m.includes(a.key))return 'Módulo existente';if(!debit(s,({service:4000,office:2500,garden:1500})[a.key]))return 'Capital insuficiente';s.world.modules[b.id]=[...m,a.key];log(s,'Módulo general instalado: '+a.key);return null}
+function moduleBuild(s,a){let b=get(s,a.id);if(!b||!ready(b)||!['mine','plant','depot','lab','solar','wind','recycle','battery','terminal','clinic','housing','computing','waterworks','workshop','campus','weather','office','park','port','airport','mall','robotics','academy','telecom'].includes(b.kind)||!['service','office','garden'].includes(a.key))return 'Módulo no disponible';let m=s.world.modules[b.id]||[];if(m.includes(a.key))return 'Módulo existente';if(!debit(s,({service:4000,office:2500,garden:1500})[a.key]))return 'Capital insuficiente';s.world.modules[b.id]=[...m,a.key];log(s,'Módulo general instalado: '+a.key);return null}
+function shipmentProgress(s,x){
+ if(!isint(x.depart)||x.depart>s.day||x.depart>=x.arrival)return null;
+ return Math.max(0,Math.min(1,(s.day-x.depart)/(x.arrival-x.depart)));
+}
 function validShipment(s,x){
  const ordinary={ore:110,material:280,certified:365,components:470},regional={ore:145,material:330,certified:410,components:520};
- if(x.region!==undefined){let mode=x.transport===undefined?'land':x.transport,q=exportQuote(s,x.region,mode,x.amount);return !!q&&!x.route&&!x.track&&Object.hasOwn(TRADE_GOODS,x.good)&&x.price===money(TRADE_GOODS[x.good]*REGIONS[x.region].mult)&&x.arrival<=s.day+q.days&&(!TRANSPORT[mode].kind||s.buildings.some(b=>b.kind===TRANSPORT[mode].kind&&ready(b)));}if(x.transport!==undefined)return false;
+ if(x.region!==undefined){let mode=x.transport===undefined?'land':x.transport,q=exportQuote(s,x.region,mode,x.amount);return !!q&&!x.route&&!x.track&&Object.hasOwn(TRADE_GOODS,x.good)&&x.price===money(TRADE_GOODS[x.good]*REGIONS[x.region].mult)&&x.arrival<=s.day+q.days&&(!TRANSPORT[mode].kind||s.buildings.some(b=>b.kind===TRANSPORT[mode].kind&&ready(b)))&&(x.origin===undefined&&x.depart===undefined||mode!=='land'&&isint(x.origin)&&isint(x.depart)&&x.depart<=s.day&&x.arrival-x.depart===q.days&&s.buildings.some(b=>b.id===x.origin&&b.kind===TRANSPORT[mode].kind&&ready(b)));}if(x.transport!==undefined||x.origin!==undefined)return false;
  if(x.route!==undefined){return ['road','rail'].includes(x.route)&&x.amount<=NETWORK[x.route].capacity&&x.price===regional[x.good]&&(!x.track||new Set(x.track).size===x.track.length);}
  return !x.track&&x.price===ordinary[x.good]&&x.arrival<=s.day+3&&x.amount<=6000240;
 }
@@ -180,7 +201,7 @@ case 'buy':if(!isint(n)||n<1||n>100||stock(s)+n>capacity(s))return 'Cantidad o c
 case 'sell':if(!['ore','material','certified','components'].includes(a.good)||!isint(n)||n<1||n>s.inventory[a.good])return 'Inventario insuficiente';add(s,a.good,-n);credit(s,n*({ore:85,material:s.market.material,certified:310,components:410}[a.good]));log(s,'Venta de '+n+' · '+GOODS[a.good]);break;
 case 'permit':if(!b||!ready(b)||!['reactor','cert','factory'].includes(b.kind)||b.permit>=3)return 'Hito no disponible';if(!debit(s,1500))return 'Capital insuficiente';b.permit++;log(s,C[b.kind].name+' · hito ficticio '+b.permit+'/3');break;
 case 'toggle':if(!b||!ready(b))return 'Instalación no disponible';b.enabled=!b.enabled;break;
-case 'repair':if(!b||!ready(b)||b.condition===100)return 'Mantenimiento no necesario';if(!debit(s,Math.ceil((100-b.condition)*45)))return 'Capital insuficiente';b.condition=100;log(s,'Mantenimiento: '+C[b.kind].name);break;
+case 'repair':if(!b||!ready(b)||b.condition===100)return 'Mantenimiento no necesario';if(!debit(s,repairCost(s,b)))return 'Capital insuficiente';b.condition=100;log(s,'Mantenimiento: '+C[b.kind].name);break;
 case 'hire':if(!isint(n)||n<1||n>20||s.staff+n>120)return 'Cantidad inválida';if(!debit(s,n*650))return 'Capital insuficiente';s.staff+=n;log(s,'Contratación: '+n+' personas');break;
 case 'fire':if(!isint(n)||n<1||n>s.staff)return 'Cantidad inválida';if(!debit(s,n*150))return 'Capital insuficiente';s.staff-=n;break;
 case 'loan':if(!isint(n)||n<1000||n>100000||s.debt+n>150000)return 'Límite de crédito';s.debt+=n;s.loanIn+=n;s.cash=money(s.cash+n);log(s,'Préstamo recibido');break;
@@ -194,7 +215,7 @@ case 'routeShip':{let option=freightOptions(s).find(o=>o.depot===a.depot&&o.city
 case 'claim':{if(!Object.hasOwn(MISSIONS,a.key)||s.claimed.includes(a.key)||!MISSIONS[a.key].done(s))return 'Objetivo no disponible';s.claimed.push(a.key);credit(s,MISSIONS[a.key].reward);log(s,'Recompensa: '+MISSIONS[a.key].name,'success');break}
 case 'upgrade':{if(!b||!ready(b)||level(s,b)>=3)return 'Mejora no disponible';if(!debit(s,Math.ceil(C[b.kind].cost*.45*level(s,b))))return 'Capital insuficiente';s.expansion.levels[b.id]=level(s,b)+1;log(s,'Instalación ampliada: '+C[b.kind].name+' · nivel '+level(s,b));break}
 case 'policy':if(!Object.hasOwn(POLICY,a.key))return 'Política inválida';s.management.policy=a.key;break;
-case 'course':if(s.management.training||s.management.skill>=3||s.staff<1)return 'Curso no disponible';if(!debit(s,2500))return 'Capital insuficiente';s.management.training=3;log(s,'Curso de gestión iniciado');break;
+case 'course':if(s.management.training||s.management.skill>=3||s.staff<1)return 'Curso no disponible';if(!debit(s,courseCost(s)))return 'Capital insuficiente';s.management.training=s.tech.includes('digitalLearning')?2:3;log(s,'Curso de gestión iniciado');break;
 case 'restoreLand':{let t=s.tiles[a.tile],m=s.management;if(!Number.isInteger(a.tile)||!t||!isint(n)||n<1||n>50||n>t.initial-t.reserve-(m.restored[a.tile]||0))return 'Cantidad de restauración inválida';if(!debit(s,n*restorationRate(s)))return 'Capital insuficiente';m.restored[a.tile]=(m.restored[a.tile]||0)+n;m.restoration+=n;log(s,'Restauración ambiental genérica: '+n+' unidades');break}
 case 'workOrder':{let m=s.management;if(!b||!ready(b)||b.condition>=100||m.orders.some(o=>o.building===b.id)||(m.orders.length>=100||m.nextOrder>=MAX_COUNT))return 'Orden no disponible';m.orders.push({id:m.nextOrder++,building:b.id,due:s.day+2});log(s,'Orden programada para día '+(s.day+2));break}
 case 'cancelOrder':{let m=s.management,i=m.orders.findIndex(o=>o.id===a.id);if(i<0)return 'Orden inexistente';m.orders.splice(i,1);break}
@@ -204,7 +225,7 @@ default:return 'Acción desconocida'}return null}
 function marketStep(rng){let tmp={rng},r=rand(tmp),weather=r<.12?0:r<.30?1:2;let cents=Math.round((65+rand(tmp)*50+(weather===0?12:0))*100),demand=Math.floor(120+rand(tmp)*150),material=Math.floor(205+rand(tmp)*65);return [tmp.rng,weather,cents,demand,material]}
 function tick(s,nativeMarket){if(!boundedInt(s.day,MAX_DAY-1))throw Error('Límite de días alcanzado');let initial=s.cash,rev0=s.revenue,exp0=s.expense;s.day++;let step=marketStep(s.rng);if(typeof nativeMarket==='function'){try{let n=nativeMarket(s.rng,step);if(Array.isArray(n)&&n.length===5&&n.every((v,i)=>v===step[i]))step=n}catch{}}s.rng=step[0];s.weather=['Tormenta','Lluvia','Despejado'][step[1]];s.market={price:step[2]/100,demand:step[3],material:step[4]};let payroll=s.staff*(45+POLICY[s.management.policy].cost),staff=s.staff;let paid=debit(s,payroll);if(!paid){staff=0;log(s,'Nóminas pendientes; producción suspendida','warning');s.reputation=Math.max(0,s.reputation-2)}if(s.debt&&!debit(s,Math.ceil(s.debt*.0008)))log(s,'Interés impagado','warning');for(let b of s.buildings)if(!b.closed&&b.remaining>0){b.remaining--;if(!b.remaining)log(s,'Obra finalizada: '+C[b.kind].name)}
 for(let sh of s.shipments.filter(x=>x.arrival<=s.day)){credit(s,sh.amount*sh.price);if(sh.route)s.routeDeliveries++;if(sh.region){s.world.exports++;s.world.exportUnits+=sh.amount;}log(s,'Expedición entregada: '+sh.amount+' '+GOODS[sh.good])}s.shipments=s.shipments.filter(x=>x.arrival>s.day);
-let generated=0,sources=[],renewable=0,batteries=[];for(let kind of ['mine','plant','cert','factory','depot','lab','reactor','waste','solar','wind','battery','recycle','campus','weather','office','park','terminal','clinic','housing','computing','waterworks','workshop','port','airport','mall','robotics'])for(let b of s.buildings.filter(x=>x.kind===kind)){if(!active(b)||staff<C[kind].crew||(['reactor','cert','factory'].includes(kind)&&b.permit!==3))continue;staff-=C[kind].crew;if(s.auto&&b.condition<55){let cost=Math.ceil((100-b.condition)*45);if(debit(s,cost))b.condition=100}let boost=s.tech.includes('automation')?1.25:1,cap=Math.max(1,Math.floor(10*b.condition/100*boost*(1+.35*(level(s,b)-1)))),n=0;if(['mine','plant','recycle'].includes(kind))cap=Math.max(1,Math.floor(cap*(1+.1*s.management.skill)));
+let generated=0,sources=[],renewable=0,batteries=[];for(let kind of ['mine','plant','cert','factory','depot','lab','reactor','waste','solar','wind','battery','recycle','campus','weather','office','park','terminal','clinic','housing','computing','waterworks','workshop','port','airport','mall','robotics','academy','telecom'])for(let b of s.buildings.filter(x=>x.kind===kind)){if(!active(b)||staff<C[kind].crew||(['reactor','cert','factory'].includes(kind)&&b.permit!==3))continue;staff-=C[kind].crew;if(s.auto&&b.condition<55){let cost=repairCost(s,b);if(debit(s,cost))b.condition=100}let boost=s.tech.includes('automation')?1.25:1,cap=Math.max(1,Math.floor(10*b.condition/100*boost*(1+.35*(level(s,b)-1)))),n=0;if(['mine','plant','recycle'].includes(kind))cap=Math.max(1,Math.floor(cap*(1+.1*s.management.skill)));
 if(kind==='mine'){n=Math.min(cap,s.tiles[b.tile].reserve,Math.max(0,capacity(s)-stock(s)));if(n&&debit(s,n*25)){s.tiles[b.tile].reserve-=n;s.extracted+=n;add(s,'ore',n)}else n=0}
 if(kind==='plant'){n=Math.min(cap,s.inventory.ore);if(n&&debit(s,n*20)){let out=Math.floor(n*.8);add(s,'ore',-n);add(s,'material',out);add(s,'tailings',n-out)}else n=0}
 if(kind==='cert'){n=Math.min(cap,s.inventory.material);if(n&&debit(s,n*35)){add(s,'material',-n);add(s,'certified',n)}else n=0}
@@ -226,6 +247,8 @@ if(kind==='waterworks'&&debit(s,serviceCost(s,130))){credit(s,240*level(s,b));n=
 if(kind==='workshop'&&debit(s,serviceCost(s,120))){credit(s,190*level(s,b));s.research+=level(s,b);n=1}
 if(kind==='mall'&&debit(s,s.tech.includes('serviceDesign')?180:200)){credit(s,350*level(s,b));s.management.morale=clamp(s.management.morale+level(s,b),0,100);n=1}
 if(kind==='robotics'&&debit(s,340)){s.research+=5+level(s,b);n=1}
+if(kind==='academy'&&debit(s,190)){s.research+=2+level(s,b);n=1}
+if(kind==='telecom'&&debit(s,serviceCost(s,150))){credit(s,280*level(s,b));s.research+=level(s,b);n=1}
 if(n){b.condition=money(Math.max(0,b.condition-(s.tech.includes('durability')?.45:1.2)*(s.tech.includes('training')?.8:1)*((s.world.modules[b.id]||[]).includes('service')?.8:1)*(['solar','wind'].includes(kind)&&s.tech.includes('cleanMaintenance')?.75:1)));if(rand(s)<.025){b.condition=money(Math.max(0,b.condition-12));log(s,'Incidencia administrativa: '+C[kind].name,'warning')}if(b.condition<35)log(s,'Mantenimiento prioritario: '+C[kind].name,'warning')}}
 for(let c of s.cities)c.demand=45+c.id*20+Math.floor(rand(s)*35)+(s.weather==='Tormenta'?15:0);for(let c of s.competitors)c.share=clamp(c.share+Math.floor(rand(s)*5)-2,10,45);s.market.price=money(s.market.price*(1-(s.competitors.reduce((n,c)=>n+c.share,0)-56)/500));rivalTick(s);s.market.price=money(s.market.price*(1-Math.max(0,s.expansion.rivals.reduce((n,r)=>n+r.capacity,0)-115)/1800));generated=money(generated);renewable=money(renewable);let charged=0,discharged=0,loss=0;let spot=money(Math.min(generated,s.market.demand)),regional=distribute(s,sources,Math.max(0,money(generated-spot)));let excess=money(generated-spot-regional);
 // Almacenamiento genérico agregado. Carga con excedente; descarga solo para cubrir déficit spot.
@@ -246,5 +269,5 @@ function transaction(s,operation){
  if(!validate(next))throw Error('Operación revertida: estado inconsistente');
  return {state:next,error:null};
 }
-const api={TRANSPORT,exportQuote,coastal,serviceCost,logisticsKind,techReady,restorationRate,shipmentFee,transaction,marketStep,REGIONS,biome,advice,fluid,material,POLICY,impact,landImpact,forecast,mechanics,statistics,level,batteryCapacity,batteryStock,genericHeat,genericOhm,VERSION,SIZE,C,TECH,NETWORK,MISSIONS,path,freightOptions,missionProgress,GOODS,KEYS,create,act,tick,validate,load,save:JSON.stringify,balance,capacity,stock,crewUsed,genericEnergy};if(typeof module!=='undefined')module.exports=api;else {root.AtomicGrid=api;root.AtomicGridWorkerSource="("+initAtomicGrid.toString()+")(self);";}
+const api={repairCost,courseCost,assetStatus,shipmentProgress,TRANSPORT,exportQuote,coastal,serviceCost,logisticsKind,techReady,restorationRate,shipmentFee,transaction,marketStep,REGIONS,biome,advice,fluid,material,POLICY,impact,landImpact,forecast,mechanics,statistics,level,batteryCapacity,batteryStock,genericHeat,genericOhm,VERSION,SIZE,C,TECH,NETWORK,MISSIONS,path,freightOptions,missionProgress,GOODS,KEYS,create,act,tick,validate,load,save:JSON.stringify,balance,capacity,stock,crewUsed,genericEnergy};if(typeof module!=='undefined')module.exports=api;else {root.AtomicGrid=api;root.AtomicGridWorkerSource="("+initAtomicGrid.toString()+")(self);";}
 })(globalThis);

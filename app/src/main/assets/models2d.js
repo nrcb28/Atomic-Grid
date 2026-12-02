@@ -3,7 +3,8 @@ const polygon=(p,c)=>'<polygon points="'+p+'" fill="'+c+'"/>';
 const rect=(x,y,w,h,c,rx=0)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+rx+'" fill="'+c+'"/>';
 const line=(x,y,a,b,c,w=2)=>'<path d="M'+x+' '+y+'L'+a+' '+b+'" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" fill="none"/>';
 const circle=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>';
-const box=(x,y,w,h,d,c)=>polygon(`${x-w},${y-d-h} ${x},${y-h} ${x+w},${y-d-h} ${x},${y-2*d-h}`,c)+polygon(`${x-w},${y-d-h} ${x},${y-h} ${x},${y} ${x-w},${y-d}`,'#304b59')+polygon(`${x},${y-h} ${x+w},${y-d-h} ${x+w},${y-d} ${x},${y}`,'#53717d');
+function shade(c,f){return '#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(c.slice(i,i+2),16)*f))).toString(16).padStart(2,'0')).join('')}
+const box=(x,y,w,h,d,c)=>polygon(`${x-w},${y-d-h} ${x},${y-h} ${x+w},${y-d-h} ${x},${y-2*d-h}`,c)+polygon(`${x-w},${y-d-h} ${x},${y-h} ${x},${y} ${x-w},${y-d}`,shade(c,.62))+polygon(`${x},${y-h} ${x+w},${y-d-h} ${x+w},${y-d} ${x},${y}`,shade(c,.82))+line(x-w,y-d-h,x,y-h,shade(c,1.12),.65)+line(x,y-h,x+w,y-d-h,shade(c,1.12),.65);
 const tree=(x,y)=>line(x,y,x,y-13,'#685645',3)+circle(x,y-15,7,'#3f946b')+circle(x-3,y-18,5,'#80c58c');
 const tank=(x,y,h,c)=>rect(x-9,y-h,18,h,c,3)+'<ellipse cx="'+x+'" cy="'+(y-h)+'" rx="9" ry="4" fill="#d0e0df"/>';
 const panel=(x,y)=>polygon(`${x-12},${y-14} ${x+5},${y-20} ${x+13},${y-9} ${x-4},${y-3}`,'#4e8ac8')+line(x-4,y-17,x+5,y-6,'#a4d3ff',1)+line(x-8,y-9,x+9,y-15,'#a4d3ff',1)+line(x,y-4,x,y,'#b0c7ca',2);
@@ -37,21 +38,61 @@ const models=Object.freeze({
  airport:()=>polygon('-32,0 -1,-16 33,-1 0,17','#566777')+line(-26,0,20,7,'#d8dddb',2)+box(-13,-6,14,12,7,'#b3c9d6')+box(11,-8,5,31,5,'#9aaebc')+rect(6,-41,10,5,'#a8e1e4',1)+polygon('2,4 18,-5 21,-3 14,3 25,8 23,10 10,7 6,12 3,11 6,5','#e3e7e5'),
  mall:()=>box(0,0,27,17,12,'#d6b895')+windowRow(-21,-19,4)+rect(-7,-12,14,12,'#6f9fae',2)+line(-21,-8,22,-8,'#e1c48c',3)+roofVent(-12,-38)+tree(26,3)+rect(8,-24,14,5,'#c58a65',1),
  robotics:()=>box(0,0,24,24,11,'#abaad8')+windowRow(-20,-24,3)+rect(8,-22,13,12,'#5d768f',1)+roofVent(12,-44)+line(-13,-31,-13,-46,'#d9b786',3)+line(-13,-46,-3,-53,'#d9b786',3)+line(-3,-53,7,-46,'#d9b786',3)+circle(-3,-53,3,'#c4d2df'),
+ academy:()=>box(-12,0,15,23,9,'#a8bda2')+box(14,-4,12,30,7,'#c4cfad')+windowRow(-23,-24,3)+windowRow(-23,-15,3)+windowRow(5,-30,2)+tree(21,5)+line(8,-43,8,-54,'#c4d2d6',2),
+ telecom:()=>box(-10,1,18,19,10,'#8eacc8')+windowRow(-23,-20,3)+roofVent(-13,-37)+line(15,1,15,-58,'#b3c7d4',3)+line(5,-39,25,-39,'#b3c7d4',2)+line(9,-49,21,-49,'#b3c7d4',2)+circle(15,-58,3,'#e5af7a'),
  city:()=>box(-15,-1,12,28,7,'#b1c9d8')+box(12,-3,14,40,8,'#90adca')+box(0,5,12,17,7,'#cbb899')+rect(7,-32,7,5,'#d1e5f1')
 });
+const detailModels=Object.freeze({
+ mine:()=>polygon('-29,3 -22,-3 -15,0 -10,7','#b39b77')+line(-26,-6,-2,5,'#4e4b40',1)+rect(13,-11,5,4,'#a7c7d0')+circle(18,0,3,'#283943')+circle(25,2,3,'#283943'),
+ plant:()=>windowRow(-21,-20,2)+roofVent(-11,-37)+line(10,-12,24,-15,'#c3d6d5',2)+rect(-19,-8,6,6,'#345e60'),
+ cert:()=>windowRow(-17,-14,3)+roofVent(12,-36)+line(-20,-2,18,-2,'#d7cde9',1),
+ factory:()=>windowRow(-21,-18,3)+rect(9,-15,12,10,'#304958',1)+line(-23,-5,20,-5,'#b3bde0',1),
+ depot:()=>container(-22,5,'#b88661')+line(-4,7,24,7,'#e5d4a9',1)+windowRow(-23,-20,2),
+ reactor:()=>line(-25,7,24,7,'#9cc8c4',1)+box(24,0,5,9,3,'#a5c9cc')+circle(-22,-7,2,'#d1e4dc'),
+ waste:()=>line(-27,-2,-27,-10,'#cbb794',2)+line(27,-2,27,-10,'#cbb794',2)+line(-27,-10,27,-10,'#b0a58d',1)+rect(18,-12,6,4,'#d7caa8'),
+ lab:()=>windowRow(-18,-12,3)+roofVent(12,-38)+box(23,3,5,7,3,'#b3c6d6'),
+ solar:()=>line(-25,9,25,9,'#c0d0cb',1)+box(24,3,5,6,3,'#8faebf')+line(-12,-19,0,-13,'#c0dcf1',.7),
+ wind:()=>polygon('-7,3 0,-1 7,3 0,7','#acbbc4')+line(0,-29,0,-5,'#93aebd',1)+box(18,3,5,6,3,'#98b1c2'),
+ battery:()=>windowRow(-21,-9,2)+windowRow(3,-15,2)+line(-19,4,22,4,'#a6d9ac',1),
+ recycle:()=>container(-25,5,'#8bad82')+container(24,4,'#c4ac82')+line(-16,-9,9,-9,'#c0d8be',2),
+ campus:()=>windowRow(-24,-21,2)+windowRow(8,-24,2)+tree(-26,5)+rect(-5,-10,10,9,'#7c9cae',1),
+ weather:()=>rect(-9,-12,7,5,'#b0dce5')+line(-18,1,-18,-12,'#b7c8ce',2)+circle(-18,-14,3,'#d5e0dc'),
+ office:()=>roofVent(-8,-53)+windowRow(-15,-4,2)+rect(6,-13,7,5,'#b1d6e0'),
+ park:()=>rect(-18,4,8,2,'#bca786',1)+rect(12,-1,7,2,'#bca786',1)+circle(0,-6,2,'#bce3e3')+circle(23,4,3,'#b8d28e'),
+ terminal:()=>container(26,3,'#b9a17c')+line(-19,5,22,12,'#ded1aa',1)+line(1,-35,12,-45,'#e1bd70',1),
+ clinic:()=>windowRow(-17,-7,3)+rect(4,-11,8,10,'#9abcc9',1)+tree(-25,4),
+ housing:()=>windowRow(-24,-5,2)+windowRow(4,-5,2)+rect(19,-8,6,8,'#9b8064')+tree(-27,4),
+ computing:()=>windowRow(-21,-8,3)+roofVent(0,-47)+line(11,-22,24,-29,'#bfd9e2',1),
+ waterworks:()=>line(-25,-8,-25,3,'#b0c9cc',2)+line(-25,3,24,8,'#b0c9cc',1)+circle(22,-16,3,'#c2dfe0'),
+ workshop:()=>line(-16,-12,-6,-12,'#bacacf',1)+line(-16,-9,-6,-9,'#bacacf',1)+box(-24,4,4,5,3,'#c4b38e'),
+ port:()=>line(-24,10,23,16,'#e5cf9f',1)+container(21,1,'#b9a478')+circle(-24,4,2,'#e6d3ac'),
+ airport:()=>line(-27,7,24,12,'#e1e4d9',1)+windowRow(-23,-14,3)+circle(28,0,2,'#ffe6b0'),
+ mall:()=>windowRow(-21,-5,3)+rect(7,-14,12,8,'#c0dce0',1)+tree(-27,4),
+ robotics:()=>windowRow(-20,-12,3)+roofVent(-8,-44)+line(8,-15,19,-15,'#99c8dc',2),
+ academy:()=>windowRow(-23,-7,3)+windowRow(5,-15,2)+rect(0,-9,7,8,'#789ba4',1),
+ telecom:()=>windowRow(-22,-10,3)+line(10,-12,20,-12,'#94dfd2',2)+circle(15,-58,1.5,'#f1cb91'),
+ city:()=>windowRow(-24,-28,2)+windowRow(-24,-17,2)+windowRow(2,-40,3)+windowRow(2,-30,3)+windowRow(2,-20,3)+tree(-28,3)
+});
+const artCache=new Map();
+function artwork(kind,detail){
+ let key=kind+':'+Number(detail);
+ if(!artCache.has(key))artCache.set(key,models[kind]()+(detail?detailModels[kind]():''));
+ return artCache.get(key);
+}
 function sprite(kind,x,y,options={}){
  if(!Object.hasOwn(models,kind)||!Number.isFinite(x)||!Number.isFinite(y))return '';
  let level=Math.max(1,Math.min(3,Number.isInteger(options.level)?options.level:1)),scale=[1,1.04,1.08][level-1];
  let detail=options.detail!==false,night=options.night===true,modules=Array.isArray(options.modules)?options.modules:[];
+ let shadow=detail?'<ellipse cx="9" cy="8" rx="29" ry="10" fill="#15262e" opacity=".25"/>':'';
  let base=detail?polygon('-32,0 -1,-16 33,-1 0,17','#324d4e')+polygon('-27,0 0,-13 28,0 0,13','#81978d'):'';
  let extension=level>=2?box(-24,7,6,6,4,'#a1bcc2'):'';
  if(level>=3)extension+=box(24,7,6,8,4,'#c6af82')+line(-24,9,24,9,'#e2cb93',1);
  let attachments=detail?(modules.includes('garden')?tree(-27,4):'')+(modules.includes('office')?box(22,3,7,10,4,'#8fb9d5'):'')+(modules.includes('service')?container(-20,5,'#bdad85'):''):'';
  let lighting=night&&!options.disabled&&!options.construction?circle(-12,-11,2,'#ffe6a1')+circle(12,-11,2,'#ffe6a1'):'';
  let decoration=detail&&['factory','plant','depot','lab','office','terminal','computing','workshop','cert'].includes(kind)?roofVent(0,-29):'';
- let status=options.construction?'construction':options.disabled?'paused':options.condition<35?'repair':'active';
- let marker=options.construction?line(-29,-4,27,3,'#f1cb83',3)+line(-20,3,-20,-38,'#dcb16f',3)+line(-20,-38,20,-38,'#dcb16f',3)+line(17,-38,17,-22,'#e6d3a9',1)+line(-20,-28,-10,-20,'#f1cb83',1)+line(-20,-16,-10,-8,'#f1cb83',1):options.disabled?rect(-6,-8,12,8,'#c7af86',2):options.condition<35?circle(21,-26,4,'#ef956f'):'';
- return '<g class="building model-2d" data-model="'+kind+'" data-status="'+status+'" pointer-events="none" transform="translate('+x+' '+y+') scale('+scale+')" opacity="'+(options.disabled?.68:1)+'">'+base+models[kind]()+decoration+extension+attachments+lighting+marker+'</g>';
+ let status=options.construction?'construction':options.condition<20?'critical':options.disabled?'paused':options.condition<35?'repair':'active';
+ let marker=options.construction?line(-29,-4,27,3,'#f1cb83',3)+line(-20,3,-20,-38,'#dcb16f',3)+line(-20,-38,20,-38,'#dcb16f',3)+line(17,-38,17,-22,'#e6d3a9',1)+line(-20,-28,-10,-20,'#f1cb83',1)+line(-20,-16,-10,-8,'#f1cb83',1):options.disabled?rect(-6,-8,12,8,'#c7af86',2):options.condition<20?circle(21,-26,5,'#da5852')+line(18,-29,24,-23,'#ffe3bd',1):options.condition<35?circle(21,-26,4,'#ef956f'):'';
+ return '<g class="building model-2d" data-model="'+kind+'" data-status="'+status+'" pointer-events="none" transform="translate('+x+' '+y+') scale('+scale+')" opacity="'+(options.disabled?.68:1)+'">'+shadow+base+artwork(kind,detail)+decoration+extension+attachments+lighting+marker+'</g>';
 }
 function thumbnail(kind){return '<svg viewBox="-38 -78 76 98" width="56" height="56" aria-hidden="true">'+sprite(kind,0,0)+'</svg>'}
 function terrain(kind,x,y,variant=0){
@@ -61,6 +102,8 @@ function terrain(kind,x,y,variant=0){
  return '<g pointer-events="none" transform="translate('+x+' '+y+')" opacity=".65">'+shape+'</g>';
 }
 function vehicle(kind){
+ if(kind==='sea')return polygon('-15,1 -9,-5 12,-5 16,0 9,6 -9,6','#386b8d')+rect(-5,-9,9,5,'#d2e0e6',1)+rect(4,-4,7,3,'#d49c70',1);
+ if(kind==='air')return polygon('-13,0 2,-2 7,-12 10,-12 8,-2 16,0 16,3 7,4 9,11 6,11 1,4 -13,3','#d9e7ed');
  if(kind==='rail')return rect(-11,-5,9,10,'#b7a3e6',2)+rect(0,-5,11,10,'#d9b8ff',2)+line(-2,0,0,0,'#243742',2)+circle(-8,5,2,'#14242b')+circle(6,5,2,'#14242b');
  if(kind==='road')return rect(-9,-5,10,9,'#dfa86c',2)+rect(1,-5,7,9,'#f1d2a4',2)+rect(3,-4,4,3,'#5d8195',1)+circle(-6,5,2,'#14242b')+circle(5,5,2,'#14242b');
  return '';
@@ -77,6 +120,6 @@ function routePosition(track,depart,arrival,day){
  let index=Math.min(track.length-2,Math.floor(progress));
  return {a:track[index],b:track[index+1],fraction:progress-index};
 }
-const api={sprite,thumbnail,terrain,vehicle,weatherOverlay,routePosition,kinds:Object.freeze(Object.keys(models))};
+const api={sprite,thumbnail,artwork,terrain,vehicle,weatherOverlay,routePosition,kinds:Object.freeze(Object.keys(models))};
 if(typeof module!=='undefined')module.exports=api;else root.GridModels2D=api;
 })(globalThis);
