@@ -5,6 +5,7 @@ import zipfile
 with zipfile.ZipFile(sys.argv[1]) as z:
     report=json.loads(z.read("assets/hd/manifest.json"))
     assert report["count"]==1530 and report["png_bytes"]>=100_000_000
+    assert "assets/hd/galeria.html" in z.namelist()
     names=set(z.namelist())
     actual={n for n in names if n.startswith("assets/hd/sprites/") and n.endswith(".png")}
     assert actual=={"assets/"+r["path"] for r in report["files"]}

@@ -52,11 +52,13 @@ public final class MainActivity extends Activity {
     private AtomicFile[] checkpoints;
     private String pendingExport;
     private boolean fullscreen;
+    private boolean hdAvailable;
     private final ExecutorService documentIo=Executors.newSingleThreadExecutor();
     private boolean documentBusy=false;
     private volatile boolean destroyed=false;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        try(java.io.InputStream in=getAssets().open("hd/manifest.json")){hdAvailable=in.read()>=0;}catch(java.io.IOException ex){hdAvailable=false;}
         autosave=new AtomicFile(new File(getFilesDir(),"autosave.json"));
         checkpoints=new AtomicFile[]{new AtomicFile(new File(getFilesDir(),"checkpoint-0.json")),new AtomicFile(new File(getFilesDir(),"checkpoint-1.json"))};
         if(state!=null){pendingExport=state.getString("pendingExport");fullscreen=state.getBoolean("fullscreen");}
@@ -147,9 +149,7 @@ public final class MainActivity extends Activity {
         return out.toString();
     }
     public final class GridBridge {
-        @JavascriptInterface public boolean hasHDContent(){
-            try(java.io.InputStream in=getAssets().open("hd/manifest.json")){return in.read()>=0;}catch(java.io.IOException ex){return false;}
-        }
+        @JavascriptInterface public boolean hasHDContent(){return hdAvailable;}
         @JavascriptInterface public String deviceDiagnostics(){return diagnostics();}
         @JavascriptInterface public boolean openSector2D(String raw){return NATIVE_MATH&&openSectorMode(raw,true);}
         @JavascriptInterface public boolean openSector(String raw){return openSectorMode(raw,false);}
