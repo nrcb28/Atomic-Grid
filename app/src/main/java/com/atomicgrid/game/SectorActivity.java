@@ -30,6 +30,7 @@ public final class SectorActivity extends Activity {
         FrameLayout root=new FrameLayout(this);
         surface=new GLSurfaceView(this);surface.setEGLContextClientVersion(2);surface.setEGLConfigChooser(8,8,8,0,16,0);
         boolean flat=getIntent().getBooleanExtra("flat",false);
+        if(scene.detailed()&&!flat){finish();return;}
         Renderer renderer=new Renderer(scene,flat,()->runOnUiThread(this::finish));surface.setRenderer(renderer);surface.setRenderMode(GLSurfaceView.RENDERMODE_WHEN_DIRTY);
         final ScaleGestureDetector scale=new ScaleGestureDetector(this,new ScaleGestureDetector.SimpleOnScaleGestureListener(){@Override public boolean onScale(ScaleGestureDetector d){float f=d.getScaleFactor();surface.queueEvent(()->renderer.zoom(f));surface.requestRender();return true;}});
         surface.setOnTouchListener(new android.view.View.OnTouchListener(){float lastX;@Override public boolean onTouch(android.view.View v,MotionEvent event){scale.onTouchEvent(event);switch(event.getActionMasked()){case MotionEvent.ACTION_DOWN:lastX=event.getX();return true;case MotionEvent.ACTION_MOVE:float x=event.getX(),dx=x-lastX;lastX=x;if(!flat&&!scale.isInProgress()&&event.getPointerCount()==1){surface.queueEvent(()->renderer.orbit(dx));surface.requestRender();}return true;case MotionEvent.ACTION_UP:v.performClick();return true;default:return true;}}});

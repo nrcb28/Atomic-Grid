@@ -12,6 +12,7 @@ int main(){
  for(int worker=0;worker<4;++worker)threads.emplace_back([&,worker]{
     for(int i=0;i<200;++i){
       auto mesh=ag::sector::mesh(scene);assert(mesh.size()==3600);
+      auto flat=ag::sector::mesh2dDetailed(std::string(400,'0'));assert(flat.size()==600);
       auto a=ag::sector::camera(worker+i*.01f,12.f,1.5f);
       for(float x:a)assert(std::isfinite(x));
       std::array<double,2> result{};assert(ag::fluid(.02,2.,1000.,result));assert(result[1]==40.);

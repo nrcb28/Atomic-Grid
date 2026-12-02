@@ -22,14 +22,16 @@ GLuint program(){
 }
 }
 extern "C" JNIEXPORT jintArray JNICALL Java_com_atomicgrid_game_NativeSector_initialize(JNIEnv* env,jclass,jstring raw,jboolean flat){
-    if(!raw||env->GetStringLength(raw)!=300)return nullptr;
-    std::array<jchar,300> chars{};env->GetStringRegion(raw,0,300,chars.data());
+    if(!raw)return nullptr;
+    const auto length=env->GetStringLength(raw);if(length!=300&&!(flat&&length==400))return nullptr;
+    std::array<jchar,400> chars{};env->GetStringRegion(raw,0,length,chars.data());
     if(env->ExceptionCheck())return nullptr;
-    std::array<char,300> ascii{};
-    for(std::size_t i=0;i<ascii.size();i++){if(chars[i]<'0'||chars[i]>'7')return nullptr;ascii[i]=static_cast<char>(chars[i]);}
+    std::array<char,400> ascii{};
+    for(int i=0;i<length;i++){if(chars[i]<'0'||chars[i]>'9')return nullptr;ascii[i]=static_cast<char>(chars[i]);}
     GLuint p=0,b=0;
     try{
-        const auto data=flat?ag::sector::mesh2d({ascii.data(),ascii.size()}):ag::sector::mesh({ascii.data(),ascii.size()});
+        const std::string_view scene(ascii.data(),static_cast<std::size_t>(length));
+        const auto data=length==400?ag::sector::mesh2dDetailed(scene):flat?ag::sector::mesh2d(scene):ag::sector::mesh(scene);
         p=program();if(!p)return nullptr;
         const GLint pos=glGetAttribLocation(p,"p"),col=glGetAttribLocation(p,"c"),mvp=glGetUniformLocation(p,"m");
         if(pos<0||col<0||mvp<0)throw std::runtime_error("Shader attributes");
@@ -49,7 +51,7 @@ extern "C" JNIEXPORT jintArray JNICALL Java_com_atomicgrid_game_NativeSector_ini
 extern "C" JNIEXPORT jboolean JNICALL Java_com_atomicgrid_game_NativeSector_draw(JNIEnv* env,jclass,jintArray state,jfloat angle,jfloat distance,jfloat aspect,jboolean flat){
     if(!state||env->GetArrayLength(state)!=6)return JNI_FALSE;
     jint a[6]{};env->GetIntArrayRegion(state,0,6,a);if(env->ExceptionCheck())return JNI_FALSE;
-    if(a[2]<0||a[3]<0||a[4]<0||a[5]<=0||a[5]%3!=0||a[5]>static_cast<jint>(ag::sector::max_vertices))return JNI_FALSE;
+    if(a[2]<0||a[3]<0||a[4]<0||a[5]<=0||a[5]%3!=0||a[5]>static_cast<jint>(flat?ag::sector::max_vertices2d:ag::sector::max_vertices))return JNI_FALSE;
     try{
         const auto mat=flat?ag::sector::camera2d(distance,aspect):ag::sector::camera(angle,distance,aspect);
         if(!glIsProgram(static_cast<GLuint>(a[0]))||!glIsBuffer(static_cast<GLuint>(a[1])))return JNI_FALSE;
