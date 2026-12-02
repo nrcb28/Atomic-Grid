@@ -21,3 +21,5 @@ test('asset state classification and legacy tracking',()=>{
  assert.equal(E.shipmentProgress({day:3},{depart:1,arrival:5}),.5);
  assert.equal(E.shipmentProgress({day:3},{arrival:5}),null);
 });
+
+test('critical condition overrides paused marker and unknown artwork is rejected',()=>{assert.equal(M.artwork('unknown',true),'');assert.ok(M.sprite('mine',0,0,{disabled:true,condition:10}).includes('data-status="critical"'));assert.ok(M.sprite('mine',0,0,{disabled:true,condition:10}).includes('#da5852'));});

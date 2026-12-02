@@ -75,6 +75,8 @@ const detailModels=Object.freeze({
 });
 const artCache=new Map();
 function artwork(kind,detail){
+ if(!Object.hasOwn(models,kind))return '';
+ detail=detail===true;
  let key=kind+':'+Number(detail);
  if(!artCache.has(key))artCache.set(key,models[kind]()+(detail?detailModels[kind]():''));
  return artCache.get(key);
@@ -91,7 +93,7 @@ function sprite(kind,x,y,options={}){
  let lighting=night&&!options.disabled&&!options.construction?circle(-12,-11,2,'#ffe6a1')+circle(12,-11,2,'#ffe6a1'):'';
  let decoration=detail&&['factory','plant','depot','lab','office','terminal','computing','workshop','cert'].includes(kind)?roofVent(0,-29):'';
  let status=options.construction?'construction':options.condition<20?'critical':options.disabled?'paused':options.condition<35?'repair':'active';
- let marker=options.construction?line(-29,-4,27,3,'#f1cb83',3)+line(-20,3,-20,-38,'#dcb16f',3)+line(-20,-38,20,-38,'#dcb16f',3)+line(17,-38,17,-22,'#e6d3a9',1)+line(-20,-28,-10,-20,'#f1cb83',1)+line(-20,-16,-10,-8,'#f1cb83',1):options.disabled?rect(-6,-8,12,8,'#c7af86',2):options.condition<20?circle(21,-26,5,'#da5852')+line(18,-29,24,-23,'#ffe3bd',1):options.condition<35?circle(21,-26,4,'#ef956f'):'';
+ let marker=options.construction?line(-29,-4,27,3,'#f1cb83',3)+line(-20,3,-20,-38,'#dcb16f',3)+line(-20,-38,20,-38,'#dcb16f',3)+line(17,-38,17,-22,'#e6d3a9',1)+line(-20,-28,-10,-20,'#f1cb83',1)+line(-20,-16,-10,-8,'#f1cb83',1):options.condition<20?circle(21,-26,5,'#da5852')+line(18,-29,24,-23,'#ffe3bd',1):options.disabled?rect(-6,-8,12,8,'#c7af86',2):options.condition<35?circle(21,-26,4,'#ef956f'):'';
  return '<g class="building model-2d" data-model="'+kind+'" data-status="'+status+'" pointer-events="none" transform="translate('+x+' '+y+') scale('+scale+')" opacity="'+(options.disabled?.68:1)+'">'+shadow+base+artwork(kind,detail)+decoration+extension+attachments+lighting+marker+'</g>';
 }
 function thumbnail(kind){return '<svg viewBox="-38 -78 76 98" width="56" height="56" aria-hidden="true">'+sprite(kind,0,0)+'</svg>'}
