@@ -65,6 +65,22 @@ Object.assign(TECH,{
  digitalLearning:{name:'Aprendizaje digital',cost:30,cash:14000,branch:'Ciencia',requires:['technicalEducation','digitalNetworks'],desc:'Los cursos virtuales requieren dos días en lugar de tres.'}
 });
 function repairCost(s,b){return Math.ceil((100-b.condition)*45*(s.tech.includes('predictiveService')?.85:1))}
+function maintenanceQuote(s,ids){
+ if(!Array.isArray(ids)||ids.length<1||ids.length>30||new Set(ids).size!==ids.length||!ids.every(id=>boundedInt(id)&&id>0))return null;
+ let byId=new Map(s.buildings.map(b=>[b.id,b])),buildings=ids.map(id=>byId.get(id));
+ if(buildings.some(b=>!b||!ready(b)||b.condition>=100))return null;
+ let total=buildings.reduce((n,b)=>n+repairCost(s,b),0);
+ return {total,count:buildings.length};
+}
+function repairBatch(s,ids){
+ let quote=maintenanceQuote(s,ids);
+ if(!quote)return 'Lote de mantenimiento inválido';
+ if(s.cash<quote.total)return 'Capital insuficiente para el lote completo';
+ let byId=new Map(s.buildings.map(b=>[b.id,b]));
+ for(let id of ids){let b=byId.get(id),cost=repairCost(s,b);if(!debit(s,cost))throw Error('Presupuesto de mantenimiento inconsistente');insuredRepair(s,b,cost);b.condition=100}
+ log(s,'Mantenimiento de '+quote.count+' instalaciones');
+ return null;
+}
 function courseCost(s){return s.buildings.some(b=>b.kind==='academy'&&active(b))?1800:2500}
 function assetStatus(b){return b.closed?'closed':b.remaining?'construction':b.condition<20?'critical':!b.enabled?'paused':b.condition<35?'repair':'active'}
 function coastal(s,i){let n=s.world.size;if(!isint(i)||!s.tiles[i]||s.tiles[i].terrain==='water')return false;return [i-n,i+n,i-1,i+1].some(j=>adjacent(i,j,n)&&s.tiles[j]?.terrain==='water')}
@@ -267,6 +283,7 @@ function material(force,area,length,modulus){if(![force,area,length,modulus].eve
 function act(s,a){if(!plain(a)||typeof a.type!=='string')return 'Acción inválida';if(s.day>=MAX_DAY)return 'Límite de días alcanzado';if(['ship','routeShip','international'].includes(a.type)&&s.shipments.length>=MAX_SHIPMENTS)return 'Límite de expediciones';if(a.type==='build'&&(s.buildings.length>=MAX_BUILDINGS||s.nextId>=MAX_COUNT))return 'Límite de instalaciones';let b=get(s,a.id),n=a.amount;switch(a.type){
 case 'groupStart':case 'subsidiary':case 'insurance':case 'taxPay':case 'termLoan':return groupAction(s,a);
 case 'blueprint':return blueprint(s,a.kind,a.tile,a.amount);
+case 'repairBatch':return repairBatch(s,a.ids);
 case 'expandWorld':return expandWorld(s,a.size);
 case 'international':return international(s,a);
 case 'module':return moduleBuild(s,a);
@@ -356,5 +373,5 @@ function transaction(s,operation){
  if(!validate(next))throw Error('Operación revertida: estado inconsistente');
  return {state:next,error:null};
 }
-const api={FIRMS,urbanPopulation,scenario,repairCost,courseCost,assetStatus,shipmentProgress,TRANSPORT,exportQuote,coastal,serviceCost,logisticsKind,techReady,restorationRate,shipmentFee,transaction,marketStep,REGIONS,biome,advice,fluid,material,POLICY,impact,landImpact,forecast,mechanics,statistics,level,batteryCapacity,batteryStock,genericHeat,genericOhm,VERSION,SIZE,C,TECH,NETWORK,MISSIONS,path,freightOptions,missionProgress,GOODS,KEYS,create,act,tick,validate,load,save:JSON.stringify,balance,capacity,stock,crewUsed,genericEnergy};if(typeof module!=='undefined')module.exports=api;else {root.AtomicGrid=api;root.AtomicGridWorkerSource="("+initAtomicGrid.toString()+")(self);";}
+const api={maintenanceQuote,FIRMS,urbanPopulation,scenario,repairCost,courseCost,assetStatus,shipmentProgress,TRANSPORT,exportQuote,coastal,serviceCost,logisticsKind,techReady,restorationRate,shipmentFee,transaction,marketStep,REGIONS,biome,advice,fluid,material,POLICY,impact,landImpact,forecast,mechanics,statistics,level,batteryCapacity,batteryStock,genericHeat,genericOhm,VERSION,SIZE,C,TECH,NETWORK,MISSIONS,path,freightOptions,missionProgress,GOODS,KEYS,create,act,tick,validate,load,save:JSON.stringify,balance,capacity,stock,crewUsed,genericEnergy};if(typeof module!=='undefined')module.exports=api;else {root.AtomicGrid=api;root.AtomicGridWorkerSource="("+initAtomicGrid.toString()+")(self);";}
 })(globalThis);
