@@ -121,3 +121,10 @@ Sin la propiedad `nativeMath`, la app compila sin C++ y utiliza JavaScript. Para
 ## Alpha 0.9 — native backend development
 
 Three independent debug APK variants in CI: JavaScript-only, C++ JNI, and Rust static library through JNI (ARM64 and x86_64). JavaScript remains the numerical reference and fallback; Rust and C++ provide generic educational calculations, not specialized nuclear models. On Linux, build Rust libraries with `bash scripts/build-rust-android.sh "$ANDROID_HOME/ndk/27.2.12479018"` before running `gradle -PrustMath=true :app:assembleDebug`. No new Android permissions. CI tests Rust/C++ ABI parity. Android graphics and parallel game simulation remain future work; no performance gain is asserted until measurements are available.
+
+## Alpha 0.10 — native viewer and decision simulator
+
+- Company → decision simulator: compare four fictional management policies over 7, 30 or 60 simulated days, using 4, 8 or 12 matched samples per strategy. Up to 48 separate copies of the game; deterministic random seeds, cash quantiles and frequency of low cash. Forecasts are not real-world predictions and never modify the live game.
+- Up to three offline Web Workers when supported; cooperative time-sliced fallback, cancellation on backgrounding, no network dependency. This parallelizes scenario evaluation, not the authoritative game tick.
+- Map → 3D nativo: optional read-only Android OpenGL ES 2.0 viewer of the current 100-tile sector, depth testing, static vertex buffer, orbit, pinch zoom and on-demand rendering. Existing WebGL/isometric map remains available. No Vulkan, complex textures, shadows or native game simulation yet.
+- Android build retries temporary Maven HTTP 429 errors; ordinary build failures remain visible. New unit tests cover deterministic scenarios, untouched saves, standalone worker source and bounded sector serialization. Native visual and performance measurements still require actual Android hardware.

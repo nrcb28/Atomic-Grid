@@ -32,6 +32,8 @@ jobs:
           mkdir -p /tmp/atomic-java
           javac -d /tmp/atomic-java app/src/main/java/com/atomicgrid/game/SaveCodec.java native/java/SaveCodecTest.java
           java -cp /tmp/atomic-java SaveCodecTest
+          javac -d /tmp/atomic-java app/src/main/java/com/atomicgrid/game/SectorScene.java native/java/SectorSceneTest.java
+          java -cp /tmp/atomic-java SectorSceneTest
   build:
     needs: test
     runs-on: ubuntu-latest
@@ -72,7 +74,15 @@ jobs:
             cpp) flags=(-PnativeMath=true -PrustMath=false);;
             rust) flags=(-PnativeMath=true -PrustMath=true);;
           esac
-          gradle --no-daemon "${flags[@]}" :app:assembleDebug :app:lintDebug
+          for attempt in 1 2 3; do
+            set +e
+            gradle --no-daemon "${flags[@]}" :app:assembleDebug :app:lintDebug 2>&1 | tee /tmp/atomic-gradle.log
+            status=${PIPESTATUS[0]}
+            set -e
+            if [ "$status" -eq 0 ]; then exit 0; fi
+            if [ "$attempt" -eq 3 ] || ! grep -Eq '429|Too Many Requests' /tmp/atomic-gradle.log; then exit "$status"; fi
+            sleep "$((attempt * 15))"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: Atomic-Grid-Android-Alpha-APK-${{ matrix.backend }}

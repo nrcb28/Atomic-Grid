@@ -91,6 +91,16 @@ public final class MainActivity extends Activity {
     }
     public final class GridBridge {
         @JavascriptInterface public String deviceDiagnostics(){return diagnostics();}
+        @JavascriptInterface public boolean openSector(String raw){
+            try { new SectorScene(raw); } catch(IllegalArgumentException ex) { return false; }
+            ActivityManager am=getSystemService(ActivityManager.class);
+            if(am==null||am.getDeviceConfigurationInfo().reqGlEsVersion<0x20000)return false;
+            runOnUiThread(()->{
+                try { startActivity(new Intent(MainActivity.this,SectorActivity.class).putExtra("scene",raw)); }
+                catch(RuntimeException ex){message("Visor nativo no disponible");}
+            });
+            return true;
+        }
         @JavascriptInterface public String mathBackend(){if(!NATIVE_MATH)return "JavaScript";try{return nativeUsesRust()?"Rust":"C++";}catch(LinkageError ex){return "C++";}}
         @JavascriptInterface public String fluidMath(double a,double v,double d){if(!NATIVE_MATH)return null;try{double[] r=nativeFluid(a,v,d);return r==null?null:new org.json.JSONArray(r).toString();}catch(Exception|LinkageError e){return null;}}
         @JavascriptInterface public String materialMath(double f,double a,double l,double e){if(!NATIVE_MATH)return null;try{double[] r=nativeMaterial(f,a,l,e);return r==null?null:new org.json.JSONArray(r).toString();}catch(Exception|LinkageError ex){return null;}}
