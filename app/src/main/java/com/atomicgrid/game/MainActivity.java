@@ -45,7 +45,8 @@ public final class MainActivity extends Activity {
     private static final int EXPORT=41, IMPORT=42, LIMIT=SaveCodec.LIMIT;
     private static final String ENTRY="file:///android_asset/index.html";
     private static final Set<String> ASSETS=Collections.unmodifiableSet(new java.util.HashSet<>(java.util.Arrays.asList(
-        ENTRY,"file:///android_asset/engine.js","file:///android_asset/performance.js","file:///android_asset/forecast.js","file:///android_asset/forecast-runner.js","file:///android_asset/models2d.js")));
+        ENTRY,"file:///android_asset/engine.js","file:///android_asset/performance.js","file:///android_asset/forecast.js","file:///android_asset/forecast-runner.js","file:///android_asset/models2d.js","file:///android_asset/hd-content.js")));
+    private static final java.util.regex.Pattern HD_SPRITE=java.util.regex.Pattern.compile("file:///android_asset/hd/sprites/(mine|plant|cert|factory|depot|reactor|waste|lab|solar|wind|battery|recycle|campus|weather|office|park|terminal|clinic|housing|computing|waterworks|workshop|port|airport|mall|robotics|academy|telecom|quarry|assembly|foundry|materials|solarField|windField|substation|energyControl|warehouse|railYard|truckHub|customs|heliport|innovation|electronics|headquarters|library|hospital|apartments|marketHall|civic|sports|city)-l[123]-(active|construction|paused|repair|critical)-(day|night)\\.png");
     private WebView game;
     private AtomicFile autosave;
     private AtomicFile[] checkpoints;
@@ -73,6 +74,9 @@ public final class MainActivity extends Activity {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request){
                 String url=request.getUrl().toString();
                 if(ASSETS.contains(url)||url.startsWith("blob:"))return null;
+                if(HD_SPRITE.matcher(url).matches()){
+                    try{return new WebResourceResponse("image/png",null,getAssets().open(url.substring("file:///android_asset/".length())));}catch(java.io.IOException ignored){}
+                }
                 return new WebResourceResponse("text/plain","UTF-8",403,"Forbidden",Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));
             }
         });
@@ -143,6 +147,9 @@ public final class MainActivity extends Activity {
         return out.toString();
     }
     public final class GridBridge {
+        @JavascriptInterface public boolean hasHDContent(){
+            try(java.io.InputStream in=getAssets().open("hd/manifest.json")){return in.read()>=0;}catch(java.io.IOException ex){return false;}
+        }
         @JavascriptInterface public String deviceDiagnostics(){return diagnostics();}
         @JavascriptInterface public boolean openSector2D(String raw){return NATIVE_MATH&&openSectorMode(raw,true);}
         @JavascriptInterface public boolean openSector(String raw){return openSectorMode(raw,false);}

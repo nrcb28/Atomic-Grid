@@ -94,7 +94,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        backend: [javascript, cpp, rust]
+        backend: [javascript, cpp, rust, hd]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -115,11 +115,25 @@ jobs:
           if [ "${{ matrix.backend }}" != javascript ]; then
             "$manager" --sdk_root="$sdk" 'ndk;27.2.12479018' 'cmake;3.22.1'
           fi
-      - if: matrix.backend == 'rust'
+      - if: matrix.backend == 'rust' || matrix.backend == 'hd'
         run: bash scripts/build-rust-android.sh "$ANDROID_HOME/ndk/27.2.12479018"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - if: matrix.backend == 'hd'
+        name: Generate and verify high-resolution content pack
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends librsvg2-bin
+          node scripts/export-hd.js /tmp/ag-hd-svg
+          python3 scripts/render-hd.py /tmp/ag-hd-svg app/build/generated/hd-assets
+      - if: matrix.backend == 'hd'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Atomic-Grid-HD-content-pack
+          path: app/build/generated/hd-assets/hd/
+          if-no-files-found: error
+          compression-level: 0
       - name: Build and lint APK
         shell: bash
         run: |
@@ -127,6 +141,7 @@ jobs:
             javascript) flags=(-PnativeMath=false -PrustMath=false);;
             cpp) flags=(-PnativeMath=true -PrustMath=false);;
             rust) flags=(-PnativeMath=true -PrustMath=true);;
+            hd) flags=(-PnativeMath=true -PrustMath=true -PhdContent=true);;
           esac
           for attempt in 1 2 3; do
             set +e
@@ -143,7 +158,9 @@ jobs:
         run: |
           apk=app/build/outputs/apk/debug/app-debug.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
-          python3 scripts/verify-apk.py "$apk" "${{ matrix.backend }}"
+          backend="${{ matrix.backend }}"
+          if [ "$backend" = hd ]; then python3 scripts/verify-hd-apk.py "$apk"; backend=rust; fi
+          python3 scripts/verify-apk.py "$apk" "$backend"
           sha256sum "$apk" > app/build/outputs/apk/debug/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
