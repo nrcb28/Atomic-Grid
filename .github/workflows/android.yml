@@ -7,12 +7,8 @@ on:
 permissions:
   contents: read
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        nativeMath: ["false", "true"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,6 +18,11 @@ jobs:
       - run: g++ -std=c++17 -Wall -Wextra -Werror native/cpp/test.cpp -o /tmp/math_test && /tmp/math_test
       - run: cmp native/cpp/math_core.hpp app/src/main/cpp/math_core.hpp
       - run: cargo test --manifest-path native/rust/Cargo.toml
+      - name: Verify native Rust/C++ ABI and numerical parity
+        run: |
+          cargo build --release --manifest-path native/rust/Cargo.toml
+          g++ -std=c++17 -Wall -Wextra -Werror native/cpp/rust_parity.cpp native/rust/target/release/libatomic_grid_math.a -ldl -lpthread -lm -o /tmp/rust_parity
+          /tmp/rust_parity
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -31,16 +32,49 @@ jobs:
           mkdir -p /tmp/atomic-java
           javac -d /tmp/atomic-java app/src/main/java/com/atomicgrid/game/SaveCodec.java native/java/SaveCodecTest.java
           java -cp /tmp/atomic-java SaveCodecTest
-      - uses: android-actions/setup-android@v3
-      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
-      - if: matrix.nativeMath == 'true'
-        run: sdkmanager 'ndk;27.2.12479018' 'cmake;3.22.1'
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [javascript, cpp, rust]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install only required SDK packages
+        shell: bash
+        run: |
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK unavailable}}"
+          manager="$(command -v sdkmanager || true)"
+          if [ -z "$manager" ]; then
+            manager="$(find "$sdk/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)"
+          fi
+          test -x "$manager"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          "$manager" --sdk_root="$sdk" 'platforms;android-35' 'build-tools;35.0.0'
+          if [ "${{ matrix.backend }}" != javascript ]; then
+            "$manager" --sdk_root="$sdk" 'ndk;27.2.12479018' 'cmake;3.22.1'
+          fi
+      - if: matrix.backend == 'rust'
+        run: bash scripts/build-rust-android.sh "$ANDROID_HOME/ndk/27.2.12479018"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: gradle --no-daemon -PnativeMath=${{ matrix.nativeMath }} :app:assembleDebug :app:lintDebug
+      - name: Build and lint APK
+        shell: bash
+        run: |
+          case "${{ matrix.backend }}" in
+            javascript) flags=(-PnativeMath=false -PrustMath=false);;
+            cpp) flags=(-PnativeMath=true -PrustMath=false);;
+            rust) flags=(-PnativeMath=true -PrustMath=true);;
+          esac
+          gradle --no-daemon "${flags[@]}" :app:assembleDebug :app:lintDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: Atomic-Grid-Android-Alpha-APK-native-${{ matrix.nativeMath }}
+          name: Atomic-Grid-Android-Alpha-APK-${{ matrix.backend }}
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

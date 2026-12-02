@@ -29,6 +29,7 @@ import java.nio.charset.StandardCharsets;
 public final class MainActivity extends Activity {
     private static final boolean NATIVE_MATH;
     static { boolean ok=false; try {System.loadLibrary("atomicgrid_math");ok=true;}catch(UnsatisfiedLinkError ignored){} NATIVE_MATH=ok; }
+    private static native boolean nativeUsesRust();
     private static native double[] nativeFluid(double a,double v,double d);
     private static native double[] nativeMaterial(double f,double a,double l,double e);
     private static final int EXPORT=41, IMPORT=42, LIMIT=SaveCodec.LIMIT;
@@ -90,6 +91,7 @@ public final class MainActivity extends Activity {
     }
     public final class GridBridge {
         @JavascriptInterface public String deviceDiagnostics(){return diagnostics();}
+        @JavascriptInterface public String mathBackend(){if(!NATIVE_MATH)return "JavaScript";try{return nativeUsesRust()?"Rust":"C++";}catch(LinkageError ex){return "C++";}}
         @JavascriptInterface public String fluidMath(double a,double v,double d){if(!NATIVE_MATH)return null;try{double[] r=nativeFluid(a,v,d);return r==null?null:new org.json.JSONArray(r).toString();}catch(Exception|LinkageError e){return null;}}
         @JavascriptInterface public String materialMath(double f,double a,double l,double e){if(!NATIVE_MATH)return null;try{double[] r=nativeMaterial(f,a,l,e);return r==null?null:new org.json.JSONArray(r).toString();}catch(Exception|LinkageError ex){return null;}}
         @JavascriptInterface public boolean saveAutosave(String raw){return save(autosave,raw);}

@@ -1,4 +1,6 @@
 plugins { id 'com.android.application' }
+def rustEnabled = providers.gradleProperty('rustMath').orNull == 'true'
+def nativeEnabled = rustEnabled || providers.gradleProperty('nativeMath').orNull == 'true'
 android {
     namespace 'com.atomicgrid.game'
     compileSdk 35
@@ -6,14 +8,15 @@ android {
         applicationId 'com.atomicgrid.game'
         minSdk 29
         targetSdk 34
-        versionCode 8
-        versionName '0.8.0-alpha'
+        versionCode 9
+        versionName '0.9.0-alpha'
+        if (rustEnabled) {
+            ndk { abiFilters 'arm64-v8a', 'x86_64' }
+            externalNativeBuild { cmake { arguments '-DAG_RUST_MATH=ON' } }
+        }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
-}
-// Optional NDK build; default APK remains usable without native modules.
-if (providers.gradleProperty('nativeMath').orNull == 'true') {
-    android {
+    if (nativeEnabled) {
         ndkVersion '27.2.12479018'
         externalNativeBuild { cmake { path file('src/main/cpp/CMakeLists.txt'); version '3.22.1' } }
     }

@@ -117,3 +117,7 @@ gradle -PnativeMath=true :app:assembleDebug
 ```
 
 Sin la propiedad `nativeMath`, la app compila sin C++ y utiliza JavaScript. Para comprobar los módulos independientes: `g++ -std=c++17 native/cpp/test.cpp -o math_test && ./math_test`; `cargo test --manifest-path native/rust/Cargo.toml` (requiere Rust). No se incluyen binarios Android ni bibliotecas de escritorio.
+
+## Alpha 0.9 — native backend development
+
+Three independent debug APK variants in CI: JavaScript-only, C++ JNI, and Rust static library through JNI (ARM64 and x86_64). JavaScript remains the numerical reference and fallback; Rust and C++ provide generic educational calculations, not specialized nuclear models. On Linux, build Rust libraries with `bash scripts/build-rust-android.sh "$ANDROID_HOME/ndk/27.2.12479018"` before running `gradle -PrustMath=true :app:assembleDebug`. No new Android permissions. CI tests Rust/C++ ABI parity. Android graphics and parallel game simulation remain future work; no performance gain is asserted until measurements are available.
