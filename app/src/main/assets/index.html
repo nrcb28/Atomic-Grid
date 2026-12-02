@@ -9,7 +9,7 @@ function recoveryState(){
  let strict=typeof window.AndroidGrid?.checkpointPolicy==='function',mask=strict?nativeCall('authenticatedSlots'):0,candidates=[];
  if(strict&&(!Number.isInteger(mask)||mask<0||mask>7))return {record:null,blocked:true};
  for(let i=0;i<2;i++){
-  if(!mask||(mask&(1<<i)))candidates.push({slot:i,source:'Android',auth:!!(mask&(1<<i)),raw:nativeCall('readCheckpoint',i)});
+  if(!mask||(mask&(1<<i)))candidates.push({slot:i,source:strict&&!mask?'Android anterior':'Android',auth:!!(mask&(1<<i)),raw:nativeCall('readCheckpoint',i)});
   if(!mask)candidates.push({slot:i,source:'Local sin autenticar',raw:localRead(SLOT+'-'+i)});
  }
  if(!mask)for(let v=6;v>=2;v--)candidates.push({slot:1,source:'Local sin autenticar',raw:localRead('atomic-grid-android-v'+v)});
