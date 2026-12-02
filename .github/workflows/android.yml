@@ -15,6 +15,12 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/*.test.js
+      - name: Export offline graphical catalog
+        run: node scripts/export-gallery.js && git diff --exit-code -- docs/Atomic-Grid-Modelos-2D.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Atomic-Grid-2D-model-gallery
+          path: docs/Atomic-Grid-Modelos-2D.html
       - run: g++ -std=c++17 -Wall -Wextra -Werror native/cpp/test.cpp -o /tmp/math_test && /tmp/math_test
       - name: Test native sector geometry and scalar matrices
         run: g++ -std=c++17 -Wall -Wextra -Werror native/cpp/sector_test.cpp -o /tmp/sector_test && /tmp/sector_test
