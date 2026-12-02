@@ -113,11 +113,13 @@ jobs:
           esac
           for attempt in 1 2 3; do
             set +e
-            gradle --no-daemon "${flags[@]}" :app:assembleDebug :app:lintDebug 2>&1 | tee /tmp/atomic-gradle.log
+            refresh=()
+            if [ "$attempt" -gt 1 ]; then refresh=(--refresh-dependencies); fi
+            gradle --no-daemon "${refresh[@]}" "${flags[@]}" :app:assembleDebug :app:lintDebug 2>&1 | tee /tmp/atomic-gradle.log
             status=${PIPESTATUS[0]}
             set -e
             if [ "$status" -eq 0 ]; then exit 0; fi
-            if [ "$attempt" -eq 3 ] || ! grep -Eq '429|Too Many Requests' /tmp/atomic-gradle.log; then exit "$status"; fi
+            if [ "$attempt" -eq 3 ] || ! grep -Eq '429|Too Many Requests|Could not find [a-zA-Z0-9_.-]+:[a-zA-Z0-9_.-]+:[a-zA-Z0-9_.-]+|Could not GET|Read timed out' /tmp/atomic-gradle.log; then exit "$status"; fi
             sleep "$((attempt * 15))"
           done
       - uses: actions/upload-artifact@v4
