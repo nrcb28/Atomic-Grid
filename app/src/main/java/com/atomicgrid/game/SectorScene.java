@@ -13,6 +13,7 @@ public final class SectorScene {
             terrain[i]=t;height[i]=h;palette[i]=p;
         }
     }
+    public String encoded(){StringBuilder s=new StringBuilder(TILES*3);for(int i=0;i<TILES;i++)s.append(terrain[i]).append(height[i]).append(palette[i]);return s.toString();}
     public int terrain(int i){return terrain[i];}
     public int height(int i){return height[i];}
     public int palette(int i){return palette[i];}

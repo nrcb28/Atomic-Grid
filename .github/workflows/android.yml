@@ -16,6 +16,8 @@ jobs:
           node-version: '22'
       - run: node --test tests/*.test.js
       - run: g++ -std=c++17 -Wall -Wextra -Werror native/cpp/test.cpp -o /tmp/math_test && /tmp/math_test
+      - name: Test native sector geometry and scalar matrices
+        run: g++ -std=c++17 -Wall -Wextra -Werror native/cpp/sector_test.cpp -o /tmp/sector_test && /tmp/sector_test
       - run: cmp native/cpp/math_core.hpp app/src/main/cpp/math_core.hpp
       - run: cargo test --manifest-path native/rust/Cargo.toml
       - name: Verify native Rust/C++ ABI and numerical parity
@@ -34,6 +36,12 @@ jobs:
           java -cp /tmp/atomic-java SaveCodecTest
           javac -d /tmp/atomic-java app/src/main/java/com/atomicgrid/game/SectorScene.java native/java/SectorSceneTest.java
           java -cp /tmp/atomic-java SectorSceneTest
+  arm64-assembly:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run actual ARM64 NEON assembly parity tests
+        run: g++ -std=c++17 -O2 -Wall -Wextra -Werror -DAG_ARM64_ASM=1 native/cpp/sector_test.cpp app/src/main/cpp/mat4_arm64.S -o /tmp/sector_arm && /tmp/sector_arm
   build:
     needs: test
     runs-on: ubuntu-latest

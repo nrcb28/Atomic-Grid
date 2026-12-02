@@ -1,6 +1,12 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(atomicgrid_math LANGUAGES CXX)
-add_library(atomicgrid_math SHARED math_jni.cpp)
+add_library(atomicgrid_math SHARED math_jni.cpp sector_jni.cpp)
+target_link_libraries(atomicgrid_math PRIVATE GLESv2)
+if(ANDROID_ABI STREQUAL "arm64-v8a")
+  enable_language(ASM)
+  target_sources(atomicgrid_math PRIVATE mat4_arm64.S)
+  target_compile_definitions(atomicgrid_math PRIVATE AG_ARM64_ASM=1)
+endif()
 target_compile_features(atomicgrid_math PRIVATE cxx_std_17)
 target_compile_options(atomicgrid_math PRIVATE -Wall -Wextra)
 
