@@ -48,6 +48,11 @@ jobs:
             g++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer native/cpp/$name.cpp -o /tmp/ag-$name
             /tmp/ag-$name
           done
+      - name: Clang static analysis (host C++ core)
+        run: |
+          for name in test sector_test; do
+            clang++ --analyze -std=c++17 -Xanalyzer -analyzer-werror native/cpp/$name.cpp -o /tmp/ag-$name.plist
+          done
       - name: Native sector fuzzing (libFuzzer + ASan + UBSan)
         run: |
           clang++ -std=c++17 -O1 -g -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all native/cpp/sector_fuzz.cpp -o /tmp/sector_fuzz
@@ -58,6 +63,8 @@ jobs:
         run: cargo test --release --manifest-path native/rust/Cargo.toml
         env:
           RUSTFLAGS: '-C overflow-checks=yes'
+      - name: Rust lint (clippy correctness)
+        run: cargo clippy --manifest-path native/rust/Cargo.toml --all-targets -- -D clippy::correctness
   arm64-assembly:
     runs-on: ubuntu-24.04-arm
     steps:

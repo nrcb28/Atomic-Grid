@@ -20,3 +20,5 @@ test('diagnostic page handles unavailable native data and displays provided valu
 test('manual graphics selection unaffected by slow samples and automatic leaves game state intact',()=>{let m=mount();let before=m.run('E.save(s)');m.run("qualityMode='high';profile='high';for(let i=0;i<30;i++)sampleRender(100)");assert.equal(m.run('profile'),'high');m.run("qualityMode='auto';adaptiveState=P.adaptiveStart('high');for(let i=0;i<40;i++)sampleRender(100)");assert.equal(m.run('profile'),'eco');assert.equal(m.run('E.save(s)'),before)});
 
 test('decision simulator renders and sector protocol has 100 bounded tiles',()=>{let m=mount();m.run("tab='company';render()");assert.ok(m.el('content').innerHTML.includes('Simulador de decisiones'));let scene=m.run('nativeScene()');assert.match(scene,/^(?:[0-3][0-4][0-7]){100}$/);});
+
+test('live tick rejects an inconsistent draft without replacing game',()=>{let m=mount();m.run("let prior=E.save(s),originalTick=E.tick;E.tick=d=>{d.cash=0;throw Error('fallo simulado')};running=true;tick();E.tick=originalTick");assert.ok(m.run('E.save(s)===prior'));assert.equal(m.run('running'),false);assert.equal(m.run('clockTimer'),null)});

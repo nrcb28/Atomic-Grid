@@ -21,3 +21,11 @@ New regression tests and C++ ASan/UBSan plus Rust overflow-check jobs run in CI.
 - Shipment prices, route quantities, contract bonuses and aggregate stock constrained to game rules; invalid path indices rejected; path reconstruction now linear.
 - Strict UTF-8 encoding rejects unpaired surrogates. Rust release arithmetic checks enabled, and concurrent survey stress tests added.
 - CI: 2,000 deterministic malformed-save mutations, 10,000 libFuzzer iterations with ASan/UBSan, ARM64 parity, release overflow checks. APK compilation depends on security and ARM64 jobs. Separate dependency inventory records Gradle build/runtime graph and rejects unexpected external Rust packages. This is not a CVE database scan, nor a full device memory/race audit. ThreadSanitizer, CodeQL, production signing and runtime instrumentation remain pending.
+
+## 0.12.3 — transactional live game and native hardening
+
+- Live UI actions and daily ticks now mutate a draft and only replace the authoritative state after validation. Exceptions and rejected actions leave the prior game untouched. This adds copying and validation overhead; forecast copies retain the existing fast loop. Large-map CPU and RAM cost needs device measurement.
+- Building IDs and maintenance-order counters stop before exhaustion. Validation uses indexed membership for building levels, modules and city occupancy instead of repeated linear scans.
+- Private checkpoint reads now use bounded streaming after AtomicFile recovery rather than readFully; external export uses strict UTF-8. Stream limits also apply to decompression, including stalled zero-byte reads.
+- Native C++ stack protector, hidden C++ symbols and RELRO/NOW/non-executable stack linker settings added. Actual ELF verification and Android runtime testing remain pending. ARM64 assembly is not instrumented by sanitizers.
+- Rust FFI worker counts reject out-of-range values; boundary tests cover u32 maximum sums, untouched output on rejected calls, and 1,000 deterministic malformed tile cases. CI adds Clang static analysis and Clippy correctness lint. No claim of ThreadSanitizer or full CVE coverage.

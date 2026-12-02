@@ -26,7 +26,6 @@ import java.util.concurrent.RejectedExecutionException;
 import android.net.Uri;
 import android.webkit.WebSettings;
 import org.json.JSONObject;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -89,11 +88,9 @@ public final class MainActivity extends Activity {
         try{out=file.startWrite();out.write(SaveCodec.encode(raw));file.finishWrite(out);return true;}
         catch(Exception ex){if(out!=null)file.failWrite(out);return false;}
     }
-    private synchronized String read(AtomicFile file){try{if(file.getBaseFile().length()>LIMIT)return null;byte[] bytes=file.readFully();return SaveCodec.decode(bytes);}catch(Exception ex){return null;}}
+    private synchronized String read(AtomicFile file){try(InputStream in=file.openRead()){return SaveCodec.decode(SaveCodec.readBounded(in));}catch(Exception ex){return null;}}
     private static String readLimited(InputStream in)throws Exception{
-        ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buffer=new byte[8192];int n;
-        while((n=in.read(buffer))!=-1){if(n==0||n>LIMIT-out.size())throw new IllegalArgumentException("Archivo demasiado grande");out.write(buffer,0,n);}
-        return SaveCodec.decodeUtf8(out.toByteArray());
+        return SaveCodec.decodeUtf8(SaveCodec.readBounded(in));
     }
     private void applyFullscreen(){getWindow().getDecorView().setSystemUiVisibility(fullscreen?(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION):0);}
     private String diagnostics(){
@@ -167,9 +164,9 @@ public final class MainActivity extends Activity {
             if(result!=RESULT_OK||data==null||data.getData()==null||raw==null)return;
             Uri uri=data.getData();
             documentTask(()->{
-                String status;
+                String status="Copia exportada";
                 try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
-                    if(out==null)throw new IllegalStateException();out.write(raw.getBytes(StandardCharsets.UTF_8));status="Copia exportada";
+                    if(out==null)throw new IllegalStateException();out.write(SaveCodec.encodeUtf8(raw));out.flush();
                 }catch(Exception ex){status="No se pudo exportar la partida";}
                 final String messageText=status;documentResult(()->message(messageText));
             });
