@@ -4,7 +4,18 @@ const rect=(x,y,w,h,c,rx=0)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+
 const line=(x,y,a,b,c,w=2)=>'<path d="M'+x+' '+y+'L'+a+' '+b+'" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" fill="none"/>';
 const circle=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>';
 function shade(c,f){return '#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(c.slice(i,i+2),16)*f))).toString(16).padStart(2,'0')).join('')}
-const box=(x,y,w,h,d,c)=>polygon(`${x-w},${y-d-h} ${x},${y-h} ${x+w},${y-d-h} ${x},${y-2*d-h}`,c)+polygon(`${x-w},${y-d-h} ${x},${y-h} ${x},${y} ${x-w},${y-d}`,shade(c,.62))+polygon(`${x},${y-h} ${x+w},${y-d-h} ${x+w},${y-d} ${x},${y}`,shade(c,.82))+line(x-w,y-d-h,x,y-h,shade(c,1.12),.65)+line(x,y-h,x+w,y-d-h,shade(c,1.12),.65);
+function faceTexture(x,y,w,h,d,c){
+ let red=parseInt(c.slice(1,3),16),green=parseInt(c.slice(3,5),16),blue=parseInt(c.slice(5,7),16),out='';
+ if(blue>red*1.07&&blue>green){ // Glass: highlights within the right façade.
+  for(let i=1;i<=2;i++){let t=i/3;out+=line(x+w*.12,y-h*.85-d*.12+h*.12*t,x+w*.75,y-h*.85-d*.75+h*.12*t,shade(c,1.22),.7)}
+ }else if(red>blue*1.14){ // Concrete: deterministic small aggregate marks on the face.
+  for(let i=0;i<5;i++){let t=(i+1)/6,u=.2+((i*3)%5)*.12;out+=circle(x+w*t,y-d*t-h*u,.48,shade(c,.68))}
+ }else{ // Metal: thin seams following the projection.
+  for(let i=1;i<=2;i++)out+=line(x+w*.08,y-d*.08-h*i/3,x+w*.92,y-d*.92-h*i/3,shade(c,.68),.65);
+ }
+ return out;
+}
+const box=(x,y,w,h,d,c)=>polygon(`${x-w},${y-d-h} ${x},${y-h} ${x+w},${y-d-h} ${x},${y-2*d-h}`,c)+polygon(`${x-w},${y-d-h} ${x},${y-h} ${x},${y} ${x-w},${y-d}`,shade(c,.62))+polygon(`${x},${y-h} ${x+w},${y-d-h} ${x+w},${y-d} ${x},${y}`,shade(c,.82))+line(x-w,y-d-h,x,y-h,shade(c,1.12),.65)+line(x,y-h,x+w,y-d-h,shade(c,1.12),.65)+faceTexture(x,y,w,h,d,c);
 const tree=(x,y)=>line(x,y,x,y-13,'#685645',3)+circle(x,y-15,7,'#3f946b')+circle(x-3,y-18,5,'#80c58c');
 const tank=(x,y,h,c)=>rect(x-9,y-h,18,h,c,3)+'<ellipse cx="'+x+'" cy="'+(y-h)+'" rx="9" ry="4" fill="#d0e0df"/>';
 const panel=(x,y)=>polygon(`${x-12},${y-14} ${x+5},${y-20} ${x+13},${y-9} ${x-4},${y-3}`,'#4e8ac8')+line(x-4,y-17,x+5,y-6,'#a4d3ff',1)+line(x-8,y-9,x+9,y-15,'#a4d3ff',1)+line(x,y-4,x,y,'#b0c7ca',2);
@@ -21,7 +32,7 @@ const models=Object.freeze({
  waste:()=>box(0,0,24,13,12,'#c1aa82')+tank(-13,-12,16,'#a7b9b5')+tank(9,-10,16,'#a7b9b5')+line(-23,2,22,2,'#e5bf7c',3),
  lab:()=>box(0,0,22,22,11,'#a99ee4')+rect(-14,-22,28,8,'#9bdee3',2)+line(0,-34,0,-49,'#c4d2e0',2)+circle(0,-49,3,'#eacfa4'),
  solar:()=>panel(-12,-4)+panel(12,-5)+panel(0,8),
- wind:()=>line(0,4,0,-45,'#d2e0e5',5)+circle(0,-45,5,'#9db6c6')+line(0,-45,0,-65,'#dfeaf1',4)+line(0,-45,18,-34,'#dfeaf1',4)+line(0,-45,-18,-34,'#dfeaf1',4),
+ wind:()=>line(0,4,0,-45,'#d2e0e5',5),
  battery:()=>box(-12,0,12,16,7,'#86c995')+box(12,-5,12,16,7,'#86c995')+rect(-16,-13,6,6,'#d6f1c1',1)+rect(8,-18,6,6,'#d6f1c1',1),
  recycle:()=>box(-5,0,21,15,11,'#8cc6a0')+box(18,1,9,10,5,'#cfb37c')+circle(-5,-28,8,'#426f5c')+line(-9,-27,-2,-31,'#b8e4ae',2)+line(-2,-31,0,-24,'#b8e4ae',2),
  campus:()=>box(-15,0,13,22,7,'#9b91d2')+box(15,0,13,22,7,'#9b91d2')+box(0,-2,12,32,8,'#c4b8ee')+rect(-6,-27,12,7,'#a5e0e3',2),
@@ -91,9 +102,14 @@ function materialTexture(kind){
  else{for(let i=0;i<8;i++)out+=circle(-24+i*7,6+(i%3)*1.5,.7,'#c2bbab')}
  return '<g data-material="'+(glass?'glass':metal?'metal':'concrete')+'" opacity=".65">'+out+'</g>';
 }
+function rotor(animate){
+ return '<g>'+line(0,-45,0,-65,'#edf6f7',3)+line(0,-45,18,-34,'#edf6f7',3)+line(0,-45,-18,-34,'#edf6f7',3)+circle(0,-45,5,'#9db6c6')+(animate?'<animateTransform attributeName="transform" type="rotate" from="0 0 -45" to="360 0 -45" dur="3s" repeatCount="indefinite"/>':'')+'</g>';
+}
 function machinery(kind){
- if(kind==='wind')return '<g><circle cx="0" cy="-45" r="5" fill="#9db6c6"/>'+line(0,-45,0,-65,'#edf6f7',3)+line(0,-45,18,-34,'#edf6f7',3)+line(0,-45,-18,-34,'#edf6f7',3)+'<animateTransform attributeName="transform" type="rotate" from="0 0 -45" to="360 0 -45" dur="3s" repeatCount="indefinite"/></g>';
- if(['terminal','port','mine','factory','workshop','robotics'].includes(kind))return '<g>'+rect(-4,-6,9,5,'#e1bd70',1)+'<animateTransform attributeName="transform" type="translate" values="-12 0;12 0;-12 0" dur="3s" repeatCount="indefinite"/></g>';
+ if(kind==='wind')return rotor(true);
+ if(kind==='port'||kind==='terminal')return '<g>'+line(23,-42,23,-25,'#ddd7c0',1)+rect(19,-25,8,6,'#e1bd70',1)+'<animateTransform attributeName="transform" type="translate" values="0 0;0 10;0 0" dur="3s" repeatCount="indefinite"/></g>';
+ if(kind==='mine')return '<g>'+rect(-5,-5,10,6,'#d5a35b',1)+circle(-3,2,2,'#283943')+circle(3,2,2,'#283943')+'<animateTransform attributeName="transform" type="translate" values="-12 -4;12 6;-12 -4" dur="3s" repeatCount="indefinite"/></g>';
+ if(['factory','workshop','robotics'].includes(kind))return '<g>'+rect(-4,-6,9,5,'#e1bd70',1)+'<animateTransform attributeName="transform" type="translate" values="-12 0;12 0;-12 0" dur="3s" repeatCount="indefinite"/></g>';
  return '';
 }
 function lightShadow(night,phase,level){
@@ -113,7 +129,7 @@ function sprite(kind,x,y,options={}){
  let decoration=detail&&['factory','plant','depot','lab','office','terminal','computing','workshop','cert'].includes(kind)?roofVent(0,-29):'';
  let status=options.construction?'construction':options.condition<20?'critical':options.disabled?'paused':options.condition<35?'repair':'active';
  let marker=options.construction?line(-29,-4,27,3,'#f1cb83',3)+line(-20,3,-20,-38,'#dcb16f',3)+line(-20,-38,20,-38,'#dcb16f',3)+line(17,-38,17,-22,'#e6d3a9',1)+line(-20,-28,-10,-20,'#f1cb83',1)+line(-20,-16,-10,-8,'#f1cb83',1):options.condition<20?circle(21,-26,5,'#da5852')+line(18,-29,24,-23,'#ffe3bd',1):options.disabled?rect(-6,-8,12,8,'#c7af86',2):options.condition<35?circle(21,-26,4,'#ef956f'):'';
- return '<g class="building model-2d" data-model="'+kind+'" data-status="'+status+'" pointer-events="none" transform="translate('+x+' '+y+') scale('+scale+')" opacity="'+(options.disabled?.68:1)+'">'+shadow+base+artwork(kind,detail)+decoration+extension+attachments+lighting+(detail?materialTexture(kind):'')+(detail&&options.animate===true&&!options.disabled&&!options.construction&&!(options.condition<20)?machinery(kind):'')+marker+'</g>';
+ return '<g class="building model-2d" data-model="'+kind+'" data-status="'+status+'" pointer-events="none" transform="translate('+x+' '+y+') scale('+scale+')" opacity="'+(options.disabled?.68:1)+'">'+shadow+base+artwork(kind,detail)+decoration+extension+attachments+lighting+(detail?materialTexture(kind):'')+(detail&&options.animate===true&&!options.disabled&&!options.construction&&!(options.condition<20)?machinery(kind):kind==='wind'?rotor(false):'')+marker+'</g>';
 }
 function thumbnail(kind){return '<svg viewBox="-38 -78 76 98" width="56" height="56" aria-hidden="true">'+sprite(kind,0,0)+'</svg>'}
 function terrain(kind,x,y,variant=0){

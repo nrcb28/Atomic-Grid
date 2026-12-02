@@ -38,6 +38,7 @@ public final class MainActivity extends Activity {
     static { boolean ok=false; try {System.loadLibrary("atomicgrid_math");ok=true;}catch(UnsatisfiedLinkError ignored){} NATIVE_MATH=ok; }
     private static native boolean nativeUsesRust();
     private static native long[] nativeMarket(long rng);
+    private static native int[] nativeAssets(int size,int[] packed);
     private static native long[] nativeSurvey(int size,int workers,int[] packed);
     private static native double[] nativeFluid(double a,double v,double d);
     private static native double[] nativeMaterial(double f,double a,double l,double e);
@@ -158,6 +159,17 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public String marketStep(long rng){
             if(!NATIVE_MATH)return null;
             try{long[] r=nativeMarket(rng);return r==null?null:new org.json.JSONArray(r).toString();}catch(Exception|LinkageError ex){return null;}
+        }
+        @JavascriptInterface public String assetSummary(int size,String data){
+            if(!NATIVE_MATH||data==null||data.length()>200000||(size!=10&&size!=20&&size!=50&&size!=100))return null;
+            try{
+                org.json.JSONArray array=new org.json.JSONArray(data);
+                if(array.length()%2!=0||array.length()>2*size*size)return null;
+                int[] packed=new int[array.length()];
+                for(int i=0;i<packed.length;i++){Object v=array.get(i);if(!(v instanceof Number))return null;double n=((Number)v).doubleValue();if(!Double.isFinite(n)||n<0||n>Integer.MAX_VALUE||n!=Math.floor(n))return null;packed[i]=(int)n;}
+                int[] counts=nativeAssets(size,packed);
+                return counts==null?null:new org.json.JSONArray(counts).toString();
+            }catch(Exception|LinkageError ex){return null;}
         }
         @JavascriptInterface public String regionalSurvey(int size,String data){
             if(!NATIVE_MATH||data==null||data.length()>500000||(size!=10&&size!=20&&size!=50&&size!=100))return null;

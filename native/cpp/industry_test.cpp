@@ -3,7 +3,14 @@
 #include <iostream>
 #include <vector>
 #include <cstring>
+struct AgAssetCounts{std::uint32_t ok,counts[5];};
+extern "C" AgAssetCounts ag_ecs_assets(std::uint32_t,const std::uint32_t*,std::size_t);
 int main(){
+    const std::uint32_t sample[]={0,0,1,1,2,2,3,3,4,4};
+    auto assets=ag_ecs_assets(10,sample,10);assert(assets.ok==1);
+    for(auto count:assets.counts)assert(count==1);
+    const std::uint32_t invalid[]={1,0,1,1};
+    assert(ag_ecs_assets(10,invalid,4).ok==0);
     std::uint32_t seed=0;
     for(int i=0;i<100000;i++){
         auto a=ag::industry_market(seed),b=ag_industry_market(seed);

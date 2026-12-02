@@ -71,3 +71,23 @@ extern "C" JNIEXPORT jlongArray JNICALL Java_com_atomicgrid_game_MainActivity_na
     }catch(...){return nullptr;}
 #endif
 }
+
+struct AgAssetCounts {std::uint32_t ok;std::uint32_t counts[5];};
+static_assert(sizeof(AgAssetCounts)==24);
+extern "C" AgAssetCounts ag_ecs_assets(std::uint32_t,const std::uint32_t*,std::size_t);
+extern "C" JNIEXPORT jintArray JNICALL Java_com_atomicgrid_game_MainActivity_nativeAssets(JNIEnv* env,jclass,jint size,jintArray packed){
+#ifndef AG_RUST_MATH
+    (void)env;(void)size;(void)packed;return nullptr;
+#else
+    if(!packed||(size!=10&&size!=20&&size!=50&&size!=100))return nullptr;
+    auto length=env->GetArrayLength(packed);if(length%2||length>2*size*size)return nullptr;
+    try{
+        std::vector<jint> raw(length);if(length)env->GetIntArrayRegion(packed,0,length,raw.data());if(env->ExceptionCheck())return nullptr;
+        std::vector<std::uint32_t> input;input.reserve(length);
+        for(auto n:raw){if(n<0)return nullptr;input.push_back(static_cast<std::uint32_t>(n));}
+        auto result=ag_ecs_assets(static_cast<std::uint32_t>(size),input.data(),input.size());if(!result.ok)return nullptr;
+        jint values[5]{};for(int i=0;i<5;i++)values[i]=static_cast<jint>(result.counts[i]);
+        auto out=env->NewIntArray(5);if(out)env->SetIntArrayRegion(out,0,5,values);return out;
+    }catch(...){return nullptr;}
+#endif
+}
