@@ -47,7 +47,7 @@ const models=Object.freeze({
  cert:()=>box(0,0,22,22,11,'#aa9ddd')+rect(-11,-22,13,9,'#b6eced',2)+circle(13,-27,4,'#e1e9ab'),
  factory:()=>box(0,0,26,17,12,'#8a9ad3')+polygon('-24,-29 -12,-40 0,-29 12,-40 24,-29','#c0c8e2')+rect(18,-46,6,24,'#748e9c'),
  depot:()=>box(0,0,27,15,12,'#c5a27e')+rect(-10,-13,15,12,'#c8d7dc')+rect(-8,-11,11,8,'#364c57')+box(25,2,7,5,4,'#e2af62'),
- reactor:()=>box(0,0,24,17,12,'#74c5c6')+'<ellipse cx="0" cy="-29" rx="16" ry="12" fill="#95d7d4"/>'+rect(-19,-8,38,5,'#345e69',2),
+ reactor:()=>stationExterior('classic',false),
  waste:()=>box(0,0,24,13,12,'#c1aa82')+tank(-13,-12,16,'#a7b9b5')+tank(9,-10,16,'#a7b9b5')+line(-23,2,22,2,'#e5bf7c',3),
  lab:()=>box(0,0,22,22,11,'#a99ee4')+rect(-14,-22,28,8,'#9bdee3',2)+line(0,-34,0,-49,'#c4d2e0',2)+circle(0,-49,3,'#eacfa4'),
  solar:()=>panel(-12,-4)+panel(12,-5)+panel(0,8),
@@ -100,7 +100,7 @@ const detailModels=Object.freeze({
  cert:()=>windowRow(-17,-14,3)+roofVent(12,-36)+line(-20,-2,18,-2,'#d7cde9',1),
  factory:()=>windowRow(-21,-18,3)+rect(9,-15,12,10,'#304958',1)+line(-23,-5,20,-5,'#b3bde0',1),
  depot:()=>container(-22,5,'#b88661')+line(-4,7,24,7,'#e5d4a9',1)+windowRow(-23,-20,2),
- reactor:()=>line(-25,7,24,7,'#9cc8c4',1)+box(24,0,5,9,3,'#a5c9cc')+circle(-22,-7,2,'#d1e4dc'),
+ reactor:()=>stationFine('classic'),
  waste:()=>line(-27,-2,-27,-10,'#cbb794',2)+line(27,-2,27,-10,'#cbb794',2)+line(-27,-10,27,-10,'#b0a58d',1)+rect(18,-12,6,4,'#d7caa8'),
  lab:()=>windowRow(-18,-12,3)+roofVent(12,-38)+box(23,3,5,7,3,'#b3c6d6'),
  solar:()=>line(-25,9,25,9,'#c0d0cb',1)+box(24,3,5,6,3,'#8faebf')+line(-12,-19,0,-13,'#c0dcf1',.7),
@@ -131,7 +131,7 @@ plant:()=>silo(24,-2,20,5,'#a8b8b2')+roofUnit(-13,-39)+stairs(-7,8),
 cert:()=>facade(-9,-1,12,18,6,'#b1a6d8',2,2)+stairs(4,8)+lamp(27,3),
 factory:()=>roofUnit(-14,-38)+truck(-24,7)+container(24,6,'#a0a9be'),
 depot:()=>truck(-20,6)+container(21,8,'#b98c65')+lamp(28,0),
-reactor:()=>box(-23,6,6,5,4,'#b3d0ca')+lamp(27,2)+stairs(1,8),
+reactor:()=>'',
 waste:()=>box(22,4,7,6,3,'#b1a28e')+line(-24,7,24,7,'#d2c49f',1.5)+lamp(-29,4),
 lab:()=>facade(-10,-1,13,20,7,'#a9a9d8',3,2)+stairs(4,8)+tree(27,3),
 solar:()=>panel(-23,3)+roofUnit(27,0)+line(-28,9,26,10,'#b8c9cd',1),
@@ -179,6 +179,31 @@ civic:()=>roofUnit(-12,-44)+rect(-15,8,8,2,'#c5b394',1)+lamp(28,6),
 sports:()=>line(-23,0,0,-12,'#d5dec1',.8)+line(0,-12,23,0,'#d5dec1',.8)+rect(-4,10,8,2,'#c2af90',1)
 });
 const artCache=new Map();
+const stationThemes=Object.freeze(['classic','coastal','civic','modern']);
+function stationExterior(theme,detail){
+ let out='';
+ // Stylized, imaginary public-facing architecture. Not engineering drawings.
+ const dome=(x,y,w,h,c)=>'<path d="M'+(x-w)+' '+y+' Q'+(x-w)+' '+(y-h)+' '+x+' '+(y-h)+' Q'+(x+w)+' '+(y-h)+' '+(x+w)+' '+y+' Z" fill="'+c+'"/>'+line(x-w*.7,y-2,x-w*.45,y-h*.65,shade(c,1.18),.9);
+ if(theme==='coastal'){
+  out=polygon('-34,0 0,-17 34,0 0,17','#8fa7af')+polygon('-34,0 -10,12 0,17 14,10','#77a9c1')+box(-8,-2,19,21,10,'#b8cbd0')+dome(-8,-30,15,19,'#d7e1df')+facade(17,2,12,17,6,'#89b7c9',3,2)+stairs(16,10);
+ }else if(theme==='civic'){
+  out=polygon('-34,0 0,-17 34,0 0,17','#7b9b78')+box(-10,-5,18,24,10,'#b8b4a7')+dome(-10,-38,15,20,'#ded2ba')+facade(13,3,15,24,8,'#a8c0ca',3,3)+tree(-28,5)+tree(27,7)+stairs(8,10);
+ }else if(theme==='modern'){
+  out=box(-7,-3,19,29,10,'#9caec9')+polygon('-26,-42 -7,-59 12,-42 -7,-31','#c2d7e0')+facade(15,1,13,35,8,'#9abcc9',3,4)+roofUnit(15,-53)+stairs(3,10);
+ }else{
+  out=box(-8,-4,19,24,10,'#aabdbd')+dome(-8,-37,16,24,'#c9dddc')+facade(14,3,15,19,9,'#94b7bf',4,2)+polygon('-26,-12 -8,-20 8,-12 -9,-4','#c4d2cb')+stairs(4,10);
+ }
+ return out+(detail?stationFine(theme):'');
+}
+function stationFine(theme){
+ let accent=theme==='coastal'?'#86b4cd':theme==='civic'?'#c6af82':theme==='modern'?'#aab8e2':'#82c4c0';
+ let out=lamp(-29,4)+lamp(28,6)+rect(-15,8,7,2,'#bdb39d',1)+rect(8,9,8,2,'#bdb39d',1)+line(-27,10,26,10,'#d4d9d4',.8)+rect(-4,-8,8,4,accent,1)+line(-2,-6,2,-6,'#e1ece7',.65);
+ if(theme==='coastal')out+=line(-31,5,-19,10,'#b8d7e2',.7)+line(-24,10,-16,13,'#b8d7e2',.7)+roofUnit(17,-32);
+ else if(theme==='civic')out+=tree(-21,6)+rect(17,6,8,2,'#d4b68b',1)+roofUnit(13,-43);
+ else if(theme==='modern')out+=line(-21,-37,-8,-47,'#d6e5ec',1)+line(-5,-48,5,-39,'#d6e5ec',1)+roofUnit(-8,-60);
+ else out+=line(-23,-35,-16,-48,'#dce9e7',.7)+roofUnit(16,-36)+tree(-25,6);
+ return out;
+}
 function artwork(kind,detail){
  if(!Object.hasOwn(models,kind))return '';
  detail=detail===true;
@@ -190,14 +215,16 @@ function artwork(kind,detail){
 const illuminationCache=new Map();
 const glazingColors=new Set(['#a8d7e3','#9dcbd6','#a5e0e3','#9bdee3','#a5e0e3','#a5e0e3','#9adbe7','#badce6','#b6eced','#b0dce5','#a8e1e4','#a5dce1']);
 function nightColor(c){return '#'+[1,3,5].map((i,j)=>Math.round(parseInt(c.slice(i,i+2),16)*[.48,.57,.72][j]).toString(16).padStart(2,'0')).join('')}
-function illuminatedArt(kind,detail,mode){
+function illuminatedArt(kind,detail,mode,theme='classic'){
  if(!Object.hasOwn(models,kind))return '';
  let state=mode==='night'?'night':mode==='dark'?'dark':'day',hi=detail===true;
- if(state==='day')return artwork(kind,hi);
- let key=kind+':'+Number(hi)+':'+state;
+ let variant=kind==='reactor'&&stationThemes.includes(theme)?theme:'classic';
+ const source=()=>kind==='reactor'&&variant!=='classic'?stationExterior(variant,hi):artwork(kind,hi);
+ if(state==='day'&&variant==='classic')return source();
+ let key=kind+':'+Number(hi)+':'+state+':'+variant;
  if(!illuminationCache.has(key)){
   let lit=state==='night';
-  let art=artwork(kind,hi).replace(/<(?:path|polygon|rect|circle|ellipse)\b[^>]*>/g,tag=>{
+  let art=state==='day'?source():source().replace(/<(?:path|polygon|rect|circle|ellipse)\b[^>]*>/g,tag=>{
     let glazing=tag.includes('data-glazing="true"');
     return tag.replace(/(fill|stroke)="(#[0-9a-f]{6})"/gi,(all,attr,c)=>attr+'="'+(attr==='fill'&&lit&&(glazing||glazingColors.has(c.toLowerCase()))?'#f6d69a':nightColor(c))+'"');
   });
@@ -264,7 +291,7 @@ function sprite(kind,x,y,options={}){
  let decoration=detail&&['factory','plant','depot','lab','office','terminal','computing','workshop','cert'].includes(kind)?roofVent(0,-29):'';
  let status=options.construction?'construction':options.condition<20?'critical':options.disabled?'paused':options.condition<35?'repair':'active';
  let marker=options.construction?line(-29,-4,27,3,'#f1cb83',3)+line(-20,3,-20,-38,'#dcb16f',3)+line(-20,-38,20,-38,'#dcb16f',3)+line(17,-38,17,-22,'#e6d3a9',1)+line(-20,-28,-10,-20,'#f1cb83',1)+line(-20,-16,-10,-8,'#f1cb83',1):options.condition<20?circle(21,-26,5,'#da5852')+line(18,-29,24,-23,'#ffe3bd',1):options.disabled?rect(-6,-8,12,8,'#c7af86',2):options.condition<35?circle(21,-26,4,'#ef956f'):'';
- return '<g class="building model-2d" data-model="'+kind+'" data-status="'+status+'" pointer-events="none" transform="translate('+x+' '+y+') scale('+scale+')" opacity="'+(options.disabled?.68:1)+'">'+shadow+base+illuminatedArt(kind,detail,night?(options.disabled||options.construction||options.condition<20?'dark':'night'):'day')+decoration+extension+attachments+lighting+(detail?materialTexture(kind):'')+(detail&&options.animate===true&&!options.disabled&&!options.construction&&!(options.condition<20)?machinery(kind):kind==='wind'?rotor(false):'')+marker+(detail?damageDetail(kind,status):'')+'</g>';
+ return '<g class="building model-2d" data-model="'+kind+'" data-status="'+status+'" pointer-events="none" transform="translate('+x+' '+y+') scale('+scale+')" opacity="'+(options.disabled?.68:1)+'">'+shadow+base+illuminatedArt(kind,detail,night?(options.disabled||options.construction||options.condition<20?'dark':'night'):'day',options.theme)+decoration+extension+attachments+lighting+(detail?materialTexture(kind):'')+(detail&&options.animate===true&&!options.disabled&&!options.construction&&!(options.condition<20)?machinery(kind):kind==='wind'?rotor(false):'')+marker+(detail?damageDetail(kind,status):'')+'</g>';
 }
 function thumbnail(kind){return '<svg viewBox="-42 -84 84 108" width="64" height="64" aria-hidden="true">'+sprite(kind,0,0,{detail:false})+'</svg>'}
 function preview(kind,options={}){return '<svg viewBox="-46 -92 92 116" width="100%" height="240" role="img" aria-label="Modelo de instalación">'+sprite(kind,0,0,options)+'</svg>'}
@@ -299,7 +326,7 @@ function routePosition(track,depart,arrival,day){
  let index=Math.min(track.length-2,Math.floor(progress));
  return {a:track[index],b:track[index+1],fraction:progress-index};
 }
-const api={sprite,thumbnail,preview,artwork,illuminatedArt,siteSurface,damageDetail,materialTexture,lightShadow,machinery,terrain,vehicle,weatherOverlay,routePosition,kinds:Object.freeze(Object.keys(models))};
+const api={stationThemes,sprite,thumbnail,preview,artwork,illuminatedArt,siteSurface,damageDetail,materialTexture,lightShadow,machinery,terrain,vehicle,weatherOverlay,routePosition,kinds:Object.freeze(Object.keys(models))};
 if(typeof module!=='undefined')module.exports=api;else root.GridModels2D=api;
 })(globalThis);
 </script><script>function render(){const state=document.getElementById('status').value,level=Number(document.getElementById('level').value);document.getElementById('gallery').innerHTML=GridModels2D.kinds.map(k=>'<article>'+GridModels2D.preview(k,{level,night:state==='night',disabled:state==='paused',construction:state==='construction',condition:state==='critical'?10:state==='repair'?30:100})+'<h2>'+(AtomicGrid.C[k]?.name||'Ciudad')+'</h2><small>'+k+'</small></article>').join('')}document.getElementById('status').onchange=render;document.getElementById('level').onchange=render;render()</script></html>
