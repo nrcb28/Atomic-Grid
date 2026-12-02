@@ -13,3 +13,11 @@ Scope: static review of 0.12 game save/import, WebView bridge, Rust FFI, C++ geo
 | Restoring a game left stale analytical reports | Cancel scenarios and reset reports on restoration |
 
 New regression tests and C++ ASan/UBSan plus Rust overflow-check jobs run in CI. These do not prove absence of all bugs; Android runtime, GPU driver behavior, slow external document providers, peak-memory/performance, release signing and full dependency audit remain open. The game still uses inline script for its legacy UI; CSP is defense in depth, not proof against all script injection.
+
+## 0.12.2 — second pass
+
+- New private checkpoint format adds CRC-32 of sequence and payload; old v1 checkpoints and raw saves remain readable. CRC detects accidental corruption only, not deliberate editing or authentication. Export remains JSON.
+- External document I/O moved to a single background executor; concurrent file selections are gated and activity destruction cancels queued work. Providers can still ignore interrupt or block their own I/O; no hard timeout guarantee. Large imports still cross JNI/WebView via strings.
+- Shipment prices, route quantities, contract bonuses and aggregate stock constrained to game rules; invalid path indices rejected; path reconstruction now linear.
+- Strict UTF-8 encoding rejects unpaired surrogates. Rust release arithmetic checks enabled, and concurrent survey stress tests added.
+- CI: 2,000 deterministic malformed-save mutations, 10,000 libFuzzer iterations with ASan/UBSan, ARM64 parity, release overflow checks. APK compilation depends on security and ARM64 jobs. Separate dependency inventory records Gradle build/runtime graph and rejects unexpected external Rust packages. This is not a CVE database scan, nor a full device memory/race audit. ThreadSanitizer, CodeQL, production signing and runtime instrumentation remain pending.

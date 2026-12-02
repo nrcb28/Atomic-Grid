@@ -48,6 +48,12 @@ jobs:
             g++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer native/cpp/$name.cpp -o /tmp/ag-$name
             /tmp/ag-$name
           done
+      - name: Native sector fuzzing (libFuzzer + ASan + UBSan)
+        run: |
+          clang++ -std=c++17 -O1 -g -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all native/cpp/sector_fuzz.cpp -o /tmp/sector_fuzz
+          mkdir -p /tmp/sector_corpus
+          python3 -c 'from pathlib import Path; Path("/tmp/sector_corpus/empty").write_bytes(b"000"*100); Path("/tmp/sector_corpus/full").write_bytes(b"347"*100)'
+          /tmp/sector_fuzz /tmp/sector_corpus -runs=10000 -max_len=400 -timeout=5
       - name: Rust release tests with overflow checks
         run: cargo test --release --manifest-path native/rust/Cargo.toml
         env:
@@ -59,7 +65,7 @@ jobs:
       - name: Run actual ARM64 NEON assembly parity tests
         run: g++ -std=c++17 -O2 -Wall -Wextra -Werror -DAG_ARM64_ASM=1 native/cpp/sector_test.cpp app/src/main/cpp/mat4_arm64.S -o /tmp/sector_arm && /tmp/sector_arm
   build:
-    needs: test
+    needs: [test, security-native, arm64-assembly]
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

@@ -1,0 +1,33 @@
+name: Dependency inventory
+on:
+  workflow_dispatch:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Rust dependency graph
+        run: |
+          cargo metadata --format-version 1 --manifest-path native/rust/Cargo.toml --offline > rust-metadata.json
+          python3 -c 'import json; d=json.load(open("rust-metadata.json")); print("Rust packages:", [(p["name"],p["version"]) for p in d["packages"]]); assert all(p["source"] is None for p in d["packages"]), "New third-party Rust dependency needs review"'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Inventory Android runtime and build dependencies
+        run: |
+          gradle --no-daemon -PnativeMath=false :app:dependencies --configuration debugRuntimeClasspath > android-runtime-dependencies.txt
+          gradle --no-daemon -PnativeMath=false :app:buildEnvironment > android-build-dependencies.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dependency-inventory
+          path: |
+            rust-metadata.json
+            android-runtime-dependencies.txt
+            android-build-dependencies.txt

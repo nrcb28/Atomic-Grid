@@ -19,7 +19,8 @@ public final class SaveCodec {
     }
     public static byte[] encode(String raw) throws IOException {
         if(raw == null || raw.length() > LIMIT) throw new IOException("Save too large");
-        byte[] source = raw.getBytes(StandardCharsets.UTF_8);
+        ByteBuffer buffer=StandardCharsets.UTF_8.newEncoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT).encode(java.nio.CharBuffer.wrap(raw));
+        byte[] source=new byte[buffer.remaining()];buffer.get(source);
         if(source.length > LIMIT) throw new IOException("Save too large");
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         try(GZIPOutputStream gzip = new GZIPOutputStream(out)) { gzip.write(source); }

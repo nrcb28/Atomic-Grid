@@ -62,3 +62,16 @@ use super::*;
 #[test]fn survey_parallel(){for size in [10,20,50,100]{let input:Vec<_>=(0..size*size).map(|i|Tile{reserve:(i%71) as u32,initial:100,restored:10}).collect();let a=survey(&input,size,1).unwrap();for w in 2..=4{assert_eq!(a,survey(&input,size,w).unwrap());}assert_eq!(a.iter().map(|x|x.reserve+x.extracted).sum::<u64>(),(size*size*100) as u64);}}
 #[test]fn invalid(){let mut v=vec![Tile::default();100];v[2].reserve=1;assert!(survey(&v,10,4).is_none());assert!(survey(&[],100,4).is_none());}
 }
+
+#[cfg(test)] mod stress{
+ use super::*;
+ #[test]fn concurrent_survey_and_market_are_deterministic(){
+  let input:Vec<_>=(0..10000).map(|i|Tile{reserve:(i%71) as u32,initial:100,restored:10}).collect();
+  let reference=survey(&input,100,1).unwrap();
+  std::thread::scope(|scope|{for i in 0..4{let a=&input;let expected=&reference;scope.spawn(move||{for seed in 0..32{assert_eq!(survey(a,100,i+1).unwrap(),*expected);let m=ag_industry_market(seed);assert_eq!(m,ag_industry_market(seed));}});}});
+ }
+ #[test]fn ffi_rejects_bad_lengths_and_null_without_dereferencing(){
+  let input=vec![Tile::default();100];let mut out=Sector::default();
+  unsafe{assert_eq!(ag_industry_survey(input.as_ptr(),99,10,1,&mut out,1),0);assert_eq!(ag_industry_survey(std::ptr::null(),100,10,1,&mut out,1),0);}
+ }
+}

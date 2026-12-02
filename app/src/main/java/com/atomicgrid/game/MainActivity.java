@@ -20,6 +20,10 @@ import android.webkit.WebResourceResponse;
 import java.io.ByteArrayInputStream;
 import java.util.Collections;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import android.net.Uri;
 import android.webkit.WebSettings;
 import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
@@ -47,6 +51,9 @@ public final class MainActivity extends Activity {
     private AtomicFile[] checkpoints;
     private String pendingExport;
     private boolean fullscreen;
+    private final ExecutorService documentIo=Executors.newSingleThreadExecutor();
+    private boolean documentBusy=false;
+    private volatile boolean destroyed=false;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         autosave=new AtomicFile(new File(getFilesDir(),"autosave.json"));
@@ -73,7 +80,7 @@ public final class MainActivity extends Activity {
         game.addJavascriptInterface(new GridBridge(),"AndroidGrid");
         setContentView(game);applyFullscreen();game.loadUrl(ENTRY);
     }
-    private void js(String script){if(game!=null)game.evaluateJavascript(script,null);}
+    private void js(String script){if(!destroyed&&game!=null)game.evaluateJavascript(script,null);}
     private void message(String text){js("if(window.nativeMessage)window.nativeMessage("+JSONObject.quote(text)+")");}
     private boolean validSize(String raw){return raw!=null&&raw.length()<=LIMIT&&raw.getBytes(StandardCharsets.UTF_8).length<=LIMIT;}
     private synchronized boolean save(AtomicFile file,String raw){
@@ -141,23 +148,49 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void haptic(){runOnUiThread(()->{if(game!=null)game.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);});}
         @JavascriptInterface public void toggleFullscreen(){runOnUiThread(()->{fullscreen=!fullscreen;applyFullscreen();});}
         @JavascriptInterface public void exportSave(String raw){if(!validSize(raw))return;runOnUiThread(()->{
-            if(pendingExport!=null){message("Ya existe una exportación en curso");return;}
+            if(documentBusy||pendingExport!=null){message("Ya existe una operación de archivo en curso");return;}
             pendingExport=raw;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/json");i.putExtra(Intent.EXTRA_TITLE,"atomic-grid-partida.json");
             try{startActivityForResult(i,EXPORT);}catch(Exception ex){pendingExport=null;message("Selector no disponible");}
         });}
-        @JavascriptInterface public void importSave(){runOnUiThread(()->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");try{startActivityForResult(i,IMPORT);}catch(Exception ex){message("Selector no disponible");}});}
+        @JavascriptInterface public void importSave(){runOnUiThread(()->{if(documentBusy||pendingExport!=null){message("Ya existe una operación de archivo en curso");return;}Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");documentBusy=true;try{startActivityForResult(i,IMPORT);}catch(Exception ex){documentBusy=false;message("Selector no disponible");}});}
     }
+    private void documentTask(Runnable work){
+        documentBusy=true;
+        try{documentIo.execute(work);}catch(RejectedExecutionException ex){documentBusy=false;message("Operación de archivo no disponible");}
+    }
+    private void documentResult(Runnable result){runOnUiThread(()->{documentBusy=false;if(!destroyed&&!isFinishing())result.run();});}
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
-        if(request==EXPORT){String raw=pendingExport;pendingExport=null;if(result!=RESULT_OK||data==null||data.getData()==null||raw==null)return;
-            try(OutputStream out=getContentResolver().openOutputStream(data.getData(),"wt")){if(out==null)throw new IllegalStateException();out.write(raw.getBytes(StandardCharsets.UTF_8));message("Copia exportada");}catch(Exception ex){message("No se pudo exportar la partida");}
-        }else if(request==IMPORT&&result==RESULT_OK&&data!=null&&data.getData()!=null){
-            try(InputStream in=getContentResolver().openInputStream(data.getData())){if(in==null)throw new IllegalStateException();String raw=readLimited(in);new AlertDialog.Builder(this).setTitle("Restaurar partida").setMessage("¿Sustituir la partida actual por la copia seleccionada?").setNegativeButton("Cancelar",null).setPositiveButton("Restaurar",(d,w)->js("if(window.receiveSave)window.receiveSave("+JSONObject.quote(raw)+")")).show();}catch(Exception ex){message("No se pudo leer la copia (máximo 8 MiB)");}
+        if(request!=EXPORT&&request!=IMPORT)return;
+        if(request==EXPORT){
+            String raw=pendingExport;pendingExport=null;
+            if(result!=RESULT_OK||data==null||data.getData()==null||raw==null)return;
+            Uri uri=data.getData();
+            documentTask(()->{
+                String status;
+                try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
+                    if(out==null)throw new IllegalStateException();out.write(raw.getBytes(StandardCharsets.UTF_8));status="Copia exportada";
+                }catch(Exception ex){status="No se pudo exportar la partida";}
+                final String messageText=status;documentResult(()->message(messageText));
+            });
+        }else{
+            if(result!=RESULT_OK||data==null||data.getData()==null){documentBusy=false;return;}
+            Uri uri=data.getData();
+            documentTask(()->{
+                try(InputStream in=getContentResolver().openInputStream(uri)){
+                    if(in==null)throw new IllegalStateException();String raw=readLimited(in);
+                    documentResult(()->{
+                        documentBusy=true;
+                        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Restaurar partida").setMessage("¿Sustituir la partida actual por la copia seleccionada?").setNegativeButton("Cancelar",null).setPositiveButton("Restaurar",(d,w)->js("if(window.receiveSave)window.receiveSave("+JSONObject.quote(raw)+")")).create();
+                        dialog.setOnDismissListener(d->documentBusy=false);dialog.show();
+                    });
+                }catch(Exception ex){documentResult(()->message("No se pudo leer la copia (máximo 8 MiB)"));}
+            });
         }
     }
     @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);out.putBoolean("fullscreen",fullscreen);if(pendingExport!=null&&pendingExport.length()<100000)out.putString("pendingExport",pendingExport);}
     @Override public void onBackPressed(){if(game==null){super.onBackPressed();return;}game.evaluateJavascript("window.nativeBack?window.nativeBack():false",v->{if(!"true".equals(v))new AlertDialog.Builder(this).setTitle("Salir de Atomic Grid").setMessage("La partida se guarda automáticamente.").setNegativeButton("Continuar",null).setPositiveButton("Salir",(d,w)->finish()).show();});}
     @Override protected void onPause(){js("if(window.pauseGame)window.pauseGame()");if(game!=null)game.onPause();super.onPause();}
     @Override protected void onResume(){super.onResume();if(game!=null)game.onResume();applyFullscreen();}
-    @Override protected void onDestroy(){if(game!=null){game.removeJavascriptInterface("AndroidGrid");game.destroy();game=null;}super.onDestroy();}
+    @Override protected void onDestroy(){destroyed=true;documentIo.shutdownNow();if(game!=null){game.removeJavascriptInterface("AndroidGrid");game.destroy();game=null;}super.onDestroy();}
 }
