@@ -31,6 +31,7 @@ Path("atomic-grid-sbom.json").write_text(json.dumps({
     "bomFormat":"CycloneDX","specVersion":"1.5","version":1,
     "components":list(components.values())
 },indent=2),encoding="utf-8")
+scopes = {purl:[p["value"] for p in component.get("properties",[]) if p["name"]=="atomicgrid:configuration"] or ["rust-registry"] for purl,component in components.items()}
 findings = {purl:set() for purl in queries}
 pending = list(queries.items())
 seen = set()
@@ -54,7 +55,7 @@ while pending:
                 raise SystemExit("Repeated OSV page")
             seen.add((purl,token))
             pending.append((purl,{**query,"page_token":token}))
-report = {"packages_scanned":len(queries),"matches":[{"purl":p,"advisories":sorted(ids)} for p,ids in findings.items() if ids],
+report = {"packages_scanned":len(queries),"matches":[{"purl":p,"advisories":sorted(ids),"scopes":scopes[p]} for p,ids in findings.items() if ids],
           "scope":"Resolved Gradle build/debug runtime and registry Rust dependencies; excludes SDK, OS, toolchains and GitHub Actions"}
 Path("osv-report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
 print(json.dumps(report,indent=2))

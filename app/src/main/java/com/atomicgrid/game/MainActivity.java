@@ -126,6 +126,7 @@ public final class MainActivity extends Activity {
                 return SaveCodec.decode(SaveAuthenticator.open(CheckpointKey.get(false),saveContext(file),record));
             }catch(Exception ex){return null;}
         }
+        if(hasAuthenticatedFiles())return null; // No unsigned fallback after migration.
         try(InputStream in=file.openRead()){return SaveCodec.decode(SaveCodec.readBounded(in));}catch(Exception ex){return null;}
     }
     private static String readLimited(InputStream in)throws Exception{
@@ -196,6 +197,7 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public boolean saveAutosave(String raw){return save(autosave,raw);}
         @JavascriptInterface public String readAutosave(){return read(autosave);}
         @JavascriptInterface public String checkpointPolicy(){return "authenticated";}
+        @JavascriptInterface public int authenticatedSlots(){synchronized(MainActivity.this){int mask=0;for(int i=0;i<2;i++)if(present(authenticatedFile(checkpoints[i])))mask|=1<<i;if(present(authenticatedFile(autosave)))mask|=4;return mask;}}
         @JavascriptInterface public boolean saveCheckpoint(int slot,String raw){return slot>=0&&slot<2&&save(checkpoints[slot],raw);}
         @JavascriptInterface public String readCheckpoint(int slot){return slot>=0&&slot<2?read(checkpoints[slot]):null;}
         @JavascriptInterface public void haptic(){runOnUiThread(()->{if(game!=null)game.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);});}
