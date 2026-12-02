@@ -82,13 +82,45 @@ public final class MainActivity extends Activity {
     private void js(String script){if(!destroyed&&game!=null)game.evaluateJavascript(script,null);}
     private void message(String text){js("if(window.nativeMessage)window.nativeMessage("+JSONObject.quote(text)+")");}
     private boolean validSize(String raw){return raw!=null&&raw.length()<=LIMIT&&raw.getBytes(StandardCharsets.UTF_8).length<=LIMIT;}
+    private static AtomicFile authenticatedFile(AtomicFile legacy){
+        return new AtomicFile(new File(legacy.getBaseFile().getPath()+".auth"));
+    }
+    private static boolean present(AtomicFile file){
+        File f=file.getBaseFile();
+        return f.exists()||new File(f.getPath()+".bak").exists()||new File(f.getPath()+".new").exists();
+    }
+    private String saveContext(AtomicFile file){
+        String name=file.getBaseFile().getName();
+        if("autosave.json".equals(name))return "autosave";
+        if("checkpoint-0.json".equals(name))return "checkpoint-0";
+        if("checkpoint-1.json".equals(name))return "checkpoint-1";
+        throw new IllegalArgumentException("Invalid checkpoint slot");
+    }
+    private boolean hasAuthenticatedFiles(){
+        return present(authenticatedFile(autosave))||present(authenticatedFile(checkpoints[0]))||present(authenticatedFile(checkpoints[1]));
+    }
     private synchronized boolean save(AtomicFile file,String raw){
         if(!validSize(raw))return false;
-        FileOutputStream out=null;
-        try{out=file.startWrite();out.write(SaveCodec.encode(raw));file.finishWrite(out);return true;}
-        catch(Exception ex){if(out!=null)file.failWrite(out);return false;}
+        AtomicFile target=authenticatedFile(file);FileOutputStream out=null;
+        try{
+            byte[] body=SaveCodec.encode(raw);
+            byte[] record=SaveAuthenticator.seal(CheckpointKey.get(!hasAuthenticatedFiles()),saveContext(file),body);
+            out=target.startWrite();out.write(record);target.finishWrite(out);out=null;
+            // Confirm the replacement can be read and authenticated before removing its legacy copy.
+            if(!raw.equals(read(file)))return false;
+            file.delete();return true;
+        }catch(Exception ex){if(out!=null)target.failWrite(out);return false;}
     }
-    private synchronized String read(AtomicFile file){try(InputStream in=file.openRead()){return SaveCodec.decode(SaveCodec.readBounded(in));}catch(Exception ex){return null;}}
+    private synchronized String read(AtomicFile file){
+        AtomicFile target=authenticatedFile(file);
+        if(present(target)){
+            try(InputStream in=target.openRead()){
+                byte[] record=SaveCodec.readBounded(in,SaveAuthenticator.LIMIT);
+                return SaveCodec.decode(SaveAuthenticator.open(CheckpointKey.get(false),saveContext(file),record));
+            }catch(Exception ex){return null;}
+        }
+        try(InputStream in=file.openRead()){return SaveCodec.decode(SaveCodec.readBounded(in));}catch(Exception ex){return null;}
+    }
     private static String readLimited(InputStream in)throws Exception{
         return SaveCodec.decodeUtf8(SaveCodec.readBounded(in));
     }
@@ -103,7 +135,8 @@ public final class MainActivity extends Activity {
             if(bm!=null){int v=bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);if(v>=0&&v<=100)out.put("battery",v);}
             PowerManager pm=getSystemService(PowerManager.class);
             if(pm!=null){String[] thermal={"Normal","Ligero","Moderado","Severo","Crítico","Emergencia","Apagado"};int t=pm.getCurrentThermalStatus();if(t>=0&&t<thermal.length)out.put("thermal",thermal[t]);}
-            long bytes=0;for(AtomicFile f:checkpoints)bytes+=f.getBaseFile().length();out.put("checkpointKiB",bytes/1024.0);
+            long bytes=0;for(AtomicFile f:checkpoints)bytes+=f.getBaseFile().length()+authenticatedFile(f).getBaseFile().length();out.put("checkpointKiB",bytes/1024.0);
+            out.put("checkpointAuth",hasAuthenticatedFiles()?"HMAC-SHA-256 (archivos nativos)":"Migración pendiente");
         }catch(Exception ignored){}
         return out.toString();
     }

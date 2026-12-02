@@ -36,6 +36,8 @@ jobs:
           mkdir -p /tmp/atomic-java
           javac -d /tmp/atomic-java app/src/main/java/com/atomicgrid/game/SaveCodec.java native/java/SaveCodecTest.java
           java -cp /tmp/atomic-java SaveCodecTest
+          javac -cp /tmp/atomic-java -d /tmp/atomic-java app/src/main/java/com/atomicgrid/game/SaveAuthenticator.java native/java/SaveAuthenticatorTest.java
+          java -cp /tmp/atomic-java SaveAuthenticatorTest
           javac -d /tmp/atomic-java app/src/main/java/com/atomicgrid/game/SectorScene.java native/java/SectorSceneTest.java
           java -cp /tmp/atomic-java SectorSceneTest
   security-native:
@@ -122,8 +124,16 @@ jobs:
             if [ "$attempt" -eq 3 ] || ! grep -Eq '429|Too Many Requests|Could not find [a-zA-Z0-9_.-]+:[a-zA-Z0-9_.-]+:[a-zA-Z0-9_.-]+|Could not GET|Read timed out' /tmp/atomic-gradle.log; then exit "$status"; fi
             sleep "$((attempt * 15))"
           done
+      - name: Verify APK signature and native ELF protections
+        run: |
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
+          python3 scripts/verify-apk.py "$apk" "${{ matrix.backend }}"
+          sha256sum "$apk" > app/build/outputs/apk/debug/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: Atomic-Grid-Android-Alpha-APK-${{ matrix.backend }}
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/debug/SHA256SUMS.txt
           if-no-files-found: error

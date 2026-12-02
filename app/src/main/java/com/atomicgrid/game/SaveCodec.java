@@ -18,10 +18,11 @@ public final class SaveCodec {
         if(bytes==null||bytes.length>LIMIT)throw new IOException("Save too large");
         return StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString();
     }
-    public static byte[] readBounded(InputStream in) throws IOException {
-        if(in==null)throw new IOException("Missing stream");
+    public static byte[] readBounded(InputStream in) throws IOException {return readBounded(in,LIMIT);}
+    public static byte[] readBounded(InputStream in,int max) throws IOException {
+        if(in==null||max<0||max>LIMIT+36)throw new IOException("Invalid stream or limit");
         ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buffer=new byte[8192];int n;
-        while((n=in.read(buffer))!=-1){if(n<=0||n>buffer.length||n>LIMIT-out.size())throw new IOException("Invalid or oversized stream");out.write(buffer,0,n);}
+        while((n=in.read(buffer))!=-1){if(n<=0||n>buffer.length||n>max-out.size())throw new IOException("Invalid or oversized stream");out.write(buffer,0,n);}
         return out.toByteArray();
     }
     public static byte[] encodeUtf8(String raw) throws IOException {
