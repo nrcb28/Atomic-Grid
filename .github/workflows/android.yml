@@ -1,0 +1,46 @@
+name: Atomic Grid Android alpha
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        nativeMath: ["false", "true"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/*.test.js
+      - run: g++ -std=c++17 -Wall -Wextra -Werror native/cpp/test.cpp -o /tmp/math_test && /tmp/math_test
+      - run: cmp native/cpp/math_core.hpp app/src/main/cpp/math_core.hpp
+      - run: cargo test --manifest-path native/rust/Cargo.toml
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Test Java checkpoint codec
+        run: |
+          mkdir -p /tmp/atomic-java
+          javac -d /tmp/atomic-java app/src/main/java/com/atomicgrid/game/SaveCodec.java native/java/SaveCodecTest.java
+          java -cp /tmp/atomic-java SaveCodecTest
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - if: matrix.nativeMath == 'true'
+        run: sdkmanager 'ndk;27.2.12479018' 'cmake;3.22.1'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: gradle --no-daemon -PnativeMath=${{ matrix.nativeMath }} :app:assembleDebug :app:lintDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Atomic-Grid-Android-Alpha-APK-native-${{ matrix.nativeMath }}
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

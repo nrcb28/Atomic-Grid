@@ -1,0 +1,440 @@
+TAP version 13
+# Subtest: seed reproducibility and save restoration
+ok 1 - seed reproducibility and save restoration
+  ---
+  duration_ms: 10.621342
+  type: 'test'
+  ...
+# Subtest: invalid commands leave state unchanged
+ok 2 - invalid commands leave state unchanged
+  ---
+  duration_ms: 1.068269
+  type: 'test'
+  ...
+# Subtest: building time and duplicate prevention
+ok 3 - building time and duplicate prevention
+  ---
+  duration_ms: 1.43447
+  type: 'test'
+  ...
+# Subtest: complete abstract industrial chain and sale
+ok 4 - complete abstract industrial chain and sale
+  ---
+  duration_ms: 2.530961
+  type: 'test'
+  ...
+# Subtest: purchase and authorization gate
+ok 5 - purchase and authorization gate
+  ---
+  duration_ms: 0.727715
+  type: 'test'
+  ...
+# Subtest: shipment arrives once
+ok 6 - shipment arrives once
+  ---
+  duration_ms: 1.084273
+  type: 'test'
+  ...
+# Subtest: contracts and market
+ok 7 - contracts and market
+  ---
+  duration_ms: 1.193937
+  type: 'test'
+  ...
+# Subtest: finance and debt
+ok 8 - finance and debt
+  ---
+  duration_ms: 0.516387
+  type: 'test'
+  ...
+# Subtest: research and maintenance
+ok 9 - research and maintenance
+  ---
+  duration_ms: 1.150943
+  type: 'test'
+  ...
+# Subtest: generic energy conservation
+ok 10 - generic energy conservation
+  ---
+  duration_ms: 0.6709
+  type: 'test'
+  ...
+# Subtest: reject corrupt saves
+ok 11 - reject corrupt saves
+  ---
+  duration_ms: 0.853525
+  type: 'test'
+  ...
+# Subtest: 30 seeds × 120 days with industry and storage
+ok 12 - 30 seeds × 120 days with industry and storage
+  ---
+  duration_ms: 233.962205
+  type: 'test'
+  ...
+# Subtest: network geometry, duplicates, disconnection and save
+ok 13 - network geometry, duplicates, disconnection and save
+  ---
+  duration_ms: 0.592222
+  type: 'test'
+  ...
+# Subtest: regional freight consumes stock and pays once
+ok 14 - regional freight consumes stock and pays once
+  ---
+  duration_ms: 1.452346
+  type: 'test'
+  ...
+# Subtest: regional grid respects shared line capacity and total energy
+ok 15 - regional grid respects shared line capacity and total energy
+  ---
+  duration_ms: 1.079785
+  type: 'test'
+  ...
+# Subtest: missions reward once and reject early claims
+ok 16 - missions reward once and reject early claims
+  ---
+  duration_ms: 0.454584
+  type: 'test'
+  ...
+# Subtest: migrate valid version 2 game
+ok 17 - migrate valid version 2 game
+  ---
+  duration_ms: 0.659443
+  type: 'test'
+  ...
+# Subtest: independent scientific labs
+ok 18 - independent scientific labs
+  ---
+  duration_ms: 0.228965
+  type: 'test'
+  ...
+# Subtest: v3 migration preserves economic and map state
+ok 19 - v3 migration preserves economic and map state
+  ---
+  duration_ms: 0.443398
+  type: 'test'
+  ...
+# Subtest: renewables generate without nuclear fuel and weather changes output
+ok 20 - renewables generate without nuclear fuel and weather changes output
+  ---
+  duration_ms: 0.472431
+  type: 'test'
+  ...
+# Subtest: battery charge and discharge conserve energy including losses
+ok 21 - battery charge and discharge conserve energy including losses
+  ---
+  duration_ms: 1.041428
+  type: 'test'
+  ...
+# Subtest: upgrade capacity and limits are enforced
+ok 22 - upgrade capacity and limits are enforced
+  ---
+  duration_ms: 0.419882
+  type: 'test'
+  ...
+# Subtest: recycling removes only generic byproducts
+ok 23 - recycling removes only generic byproducts
+  ---
+  duration_ms: 0.676458
+  type: 'test'
+  ...
+# Subtest: rivals reinvest and keep independent ledgers
+ok 24 - rivals reinvest and keep independent ledgers
+  ---
+  duration_ms: 1.067227
+  type: 'test'
+  ...
+# Subtest: extended mixed energy deterministic regression across 20 seeds
+ok 25 - extended mixed energy deterministic regression across 20 seeds
+  ---
+  duration_ms: 175.157979
+  type: 'test'
+  ...
+# Subtest: corrupt battery and rival ledgers are rejected on import
+ok 26 - corrupt battery and rival ledgers are rejected on import
+  ---
+  duration_ms: 0.879895
+  type: 'test'
+  ...
+# Subtest: v4 save migration preserves state and starts management defaults
+ok 27 - v4 save migration preserves state and starts management defaults
+  ---
+  duration_ms: 0.653033
+  type: 'test'
+  ...
+# Subtest: course and salary policies charge correctly and finish once
+ok 28 - course and salary policies charge correctly and finish once
+  ---
+  duration_ms: 0.344609
+  type: 'test'
+  ...
+# Subtest: restoration reduces land impact but never creates ore or reserves
+ok 29 - restoration reduces land impact but never creates ore or reserves
+  ---
+  duration_ms: 0.324088
+  type: 'test'
+  ...
+# Subtest: scheduled orders complete or cancel exactly once
+ok 30 - scheduled orders complete or cancel exactly once
+  ---
+  duration_ms: 0.395475
+  type: 'test'
+  ...
+# Subtest: financial forecast is derived from actual daily net flows
+ok 31 - financial forecast is derived from actual daily net flows
+  ---
+  duration_ms: 0.359852
+  type: 'test'
+  ...
+# Subtest: mechanics and descriptive statistics reference cases
+ok 32 - mechanics and descriptive statistics reference cases
+  ---
+  duration_ms: 0.382626
+  type: 'test'
+  ...
+# Subtest: reject inconsistent management imports
+ok 33 - reject inconsistent management imports
+  ---
+  duration_ms: 0.331109
+  type: 'test'
+  ...
+# Subtest: 20 seeds × 150 days with management policies and repeated deterministic commands
+ok 34 - 20 seeds × 150 days with management policies and repeated deterministic commands
+  ---
+  duration_ms: 173.620023
+  type: 'test'
+  ...
+# Subtest: all 100 sectors of a 10000-tile map contain exactly 100 unique tiles
+ok 35 - all 100 sectors of a 10000-tile map contain exactly 100 unique tiles
+  ---
+  duration_ms: 15.301608
+  type: 'test'
+  ...
+# Subtest: sector includes only local buildings, cities and network edges
+ok 36 - sector includes only local buildings, cities and network edges
+  ---
+  duration_ms: 3.113437
+  type: 'test'
+  ...
+# Subtest: GPU key changes only for visible geometry, selection, angle or quality
+ok 37 - GPU key changes only for visible geometry, selection, angle or quality
+  ---
+  duration_ms: 0.738492
+  type: 'test'
+  ...
+# Subtest: GPU resolution respects every quality cap
+ok 38 - GPU resolution respects every quality cap
+  ---
+  duration_ms: 1.633259
+  type: 'test'
+  ...
+# Subtest: checkpoint corruption falls back to prior valid state
+ok 39 - checkpoint corruption falls back to prior valid state
+  ---
+  duration_ms: 3.598438
+  type: 'test'
+  ...
+# Subtest: valid newest checkpoint wins across storage backends
+ok 40 - valid newest checkpoint wins across storage backends
+  ---
+  duration_ms: 1.467519
+  type: 'test'
+  ...
+# Subtest: all historical fixtures remain readable in checkpoint recovery
+ok 41 - all historical fixtures remain readable in checkpoint recovery
+  ---
+  duration_ms: 2.448327
+  type: 'test'
+  ...
+# Subtest: native numerical fallback rejects errors, malformed and inconsistent results
+ok 42 - native numerical fallback rejects errors, malformed and inconsistent results
+  ---
+  duration_ms: 0.516528
+  type: 'test'
+  ...
+# Subtest: native and browser distribution contain no external runtime dependencies
+ok 43 - native and browser distribution contain no external runtime dependencies
+  ---
+  duration_ms: 1.230944
+  type: 'test'
+  ...
+# Subtest: adaptive quality reduces after sustained slow render, not a single spike
+ok 44 - adaptive quality reduces after sustained slow render, not a single spike
+  ---
+  duration_ms: 0.642537
+  type: 'test'
+  ...
+# Subtest: adaptive recovery is gradual and invalid timing ignored
+ok 45 - adaptive recovery is gradual and invalid timing ignored
+  ---
+  duration_ms: 0.250938
+  type: 'test'
+  ...
+# Subtest: minimap indexes all sectors, counts each active building and city once
+ok 46 - minimap indexes all sectors, counts each active building and city once
+  ---
+  duration_ms: 5.238948
+  type: 'test'
+  ...
+# Subtest: all five tabs render without exceptions
+ok 47 - all five tabs render without exceptions
+  ---
+  duration_ms: 35.766109
+  type: 'test'
+  ...
+# Subtest: UI renders newly constructed infrastructure and persists valid state
+ok 48 - UI renders newly constructed infrastructure and persists valid state
+  ---
+  duration_ms: 9.723449
+  type: 'test'
+  ...
+# Subtest: UI switches to rail layer and renders the legend
+ok 49 - UI switches to rail layer and renders the legend
+  ---
+  duration_ms: 10.051603
+  type: 'test'
+  ...
+# Subtest: new Android views include renewable storage and native backup controls
+ok 50 - new Android views include renewable storage and native backup controls
+  ---
+  duration_ms: 7.105188
+  type: 'test'
+  ...
+# Subtest: import validates before replacing state
+ok 51 - import validates before replacing state
+  ---
+  duration_ms: 8.986881
+  type: 'test'
+  ...
+# Subtest: management and new science panels render
+ok 52 - management and new science panels render
+  ---
+  duration_ms: 7.045108
+  type: 'test'
+  ...
+# Subtest: management command updates UI and persists
+ok 53 - management command updates UI and persists
+  ---
+  duration_ms: 9.522247
+  type: 'test'
+  ...
+# Subtest: expanded map renders only one 100-cell sector
+ok 54 - expanded map renders only one 100-cell sector
+  ---
+  duration_ms: 25.605772
+  type: 'test'
+  ...
+# Subtest: new trade and science panels are available
+ok 55 - new trade and science panels are available
+  ---
+  duration_ms: 7.841256
+  type: 'test'
+  ...
+# Subtest: performance profiles and pause stop the simulation timer
+ok 56 - performance profiles and pause stop the simulation timer
+  ---
+  duration_ms: 17.059514
+  type: 'test'
+  ...
+# Subtest: tick autosaves coalesce and pause flushes progress
+ok 57 - tick autosaves coalesce and pause flushes progress
+  ---
+  duration_ms: 21.264696
+  type: 'test'
+  ...
+# Subtest: two rotating checkpoints recover if newest is corrupt
+ok 58 - two rotating checkpoints recover if newest is corrupt
+  ---
+  duration_ms: 15.566547
+  type: 'test'
+  ...
+# Subtest: native journal preferred with browser fallback on write failure
+ok 59 - native journal preferred with browser fallback on write failure
+  ---
+  duration_ms: 13.302489
+  type: 'test'
+  ...
+# Subtest: animation counts obey selected profile and pause
+ok 60 - animation counts obey selected profile and pause
+  ---
+  duration_ms: 5.933613
+  type: 'test'
+  ...
+# Subtest: expanded world includes minimap with every sector without drawing extra tiles
+ok 61 - expanded world includes minimap with every sector without drawing extra tiles
+  ---
+  duration_ms: 26.535661
+  type: 'test'
+  ...
+# Subtest: diagnostic page handles unavailable native data and displays provided values
+ok 62 - diagnostic page handles unavailable native data and displays provided values
+  ---
+  duration_ms: 6.146545
+  type: 'test'
+  ...
+# Subtest: manual graphics selection unaffected by slow samples and automatic leaves game state intact
+ok 63 - manual graphics selection unaffected by slow samples and automatic leaves game state intact
+  ---
+  duration_ms: 4.974941
+  type: 'test'
+  ...
+# Subtest: world expands to 10000 tiles, remaps assets and preserves ledger
+ok 64 - world expands to 10000 tiles, remaps assets and preserves ledger
+  ---
+  duration_ms: 48.417858
+  type: 'test'
+  ...
+# Subtest: expansion is reproducible and cannot shrink
+ok 65 - expansion is reproducible and cannot shrink
+  ---
+  duration_ms: 6.092152
+  type: 'test'
+  ...
+# Subtest: international shipment paid once and conserves accounting
+ok 66 - international shipment paid once and conserves accounting
+  ---
+  duration_ms: 1.428481
+  type: 'test'
+  ...
+# Subtest: building modules cost once and survive save
+ok 67 - building modules cost once and survive save
+  ---
+  duration_ms: 2.183547
+  type: 'test'
+  ...
+# Subtest: generic physical modules reject invalid data and match reference values
+ok 68 - generic physical modules reject invalid data and match reference values
+  ---
+  duration_ms: 0.577429
+  type: 'test'
+  ...
+# Subtest: v5 migration preserves state and adds world defaults
+ok 69 - v5 migration preserves state and adds world defaults
+  ---
+  duration_ms: 1.171985
+  type: 'test'
+  ...
+# Subtest: large map saved below native storage limit
+ok 70 - large map saved below native storage limit
+  ---
+  duration_ms: 17.386988
+  type: 'test'
+  ...
+# Subtest: advisor rules are local and do not mutate state
+ok 71 - advisor rules are local and do not mutate state
+  ---
+  duration_ms: 0.430037
+  type: 'test'
+  ...
+1..71
+# tests 71
+# suites 0
+# pass 71
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 703.486489
+SaveCodec: 8 comprobaciones superadas; muestra repetitiva 1520012 caracteres -> 3752 bytes (no es un benchmark de partida real).
+C++: 5 comprobaciones superadas
+
+Android APK / NDK / Rust y pruebas físicas no ejecutados.

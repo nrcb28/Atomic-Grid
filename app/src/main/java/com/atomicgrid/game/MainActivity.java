@@ -1,0 +1,121 @@
+package com.atomicgrid.game;
+
+import android.app.Activity;
+import android.app.ActivityManager;
+import android.os.PowerManager;
+import android.os.BatteryManager;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.os.Bundle;
+import android.graphics.Color;
+import android.util.AtomicFile;
+import android.view.HapticFeedbackConstants;
+import android.view.View;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import org.json.JSONObject;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+
+/** Offline host. Only bundled game code may access the narrow native bridge. */
+public final class MainActivity extends Activity {
+    private static final boolean NATIVE_MATH;
+    static { boolean ok=false; try {System.loadLibrary("atomicgrid_math");ok=true;}catch(UnsatisfiedLinkError ignored){} NATIVE_MATH=ok; }
+    private static native double[] nativeFluid(double a,double v,double d);
+    private static native double[] nativeMaterial(double f,double a,double l,double e);
+    private static final int EXPORT=41, IMPORT=42, LIMIT=SaveCodec.LIMIT;
+    private static final String ENTRY="file:///android_asset/index.html";
+    private WebView game;
+    private AtomicFile autosave;
+    private AtomicFile[] checkpoints;
+    private String pendingExport;
+    private boolean fullscreen;
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        autosave=new AtomicFile(new File(getFilesDir(),"autosave.json"));
+        checkpoints=new AtomicFile[]{new AtomicFile(new File(getFilesDir(),"checkpoint-0.json")),new AtomicFile(new File(getFilesDir(),"checkpoint-1.json"))};
+        if(state!=null){pendingExport=state.getString("pendingExport");fullscreen=state.getBoolean("fullscreen");}
+        game=new WebView(this); game.setBackgroundColor(Color.rgb(11,20,29));
+        WebSettings settings=game.getSettings();
+        settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);
+        settings.setAllowFileAccessFromFileURLs(false);settings.setAllowUniversalAccessFromFileURLs(false);
+        settings.setBlockNetworkLoads(true);settings.setSupportMultipleWindows(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setJavaScriptCanOpenWindowsAutomatically(false);
+        game.setWebViewClient(new WebViewClient(){
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request){return true;}
+        });
+        game.setWebChromeClient(new WebChromeClient());
+        game.addJavascriptInterface(new GridBridge(),"AndroidGrid");
+        setContentView(game);applyFullscreen();game.loadUrl(ENTRY);
+    }
+    private void js(String script){if(game!=null)game.evaluateJavascript(script,null);}
+    private void message(String text){js("if(window.nativeMessage)window.nativeMessage("+JSONObject.quote(text)+")");}
+    private boolean validSize(String raw){return raw!=null&&raw.length()<=LIMIT&&raw.getBytes(StandardCharsets.UTF_8).length<=LIMIT;}
+    private synchronized boolean save(AtomicFile file,String raw){
+        if(!validSize(raw))return false;
+        FileOutputStream out=null;
+        try{out=file.startWrite();out.write(SaveCodec.encode(raw));file.finishWrite(out);return true;}
+        catch(Exception ex){if(out!=null)file.failWrite(out);return false;}
+    }
+    private synchronized String read(AtomicFile file){try{if(file.getBaseFile().length()>LIMIT)return null;byte[] bytes=file.readFully();return SaveCodec.decode(bytes);}catch(Exception ex){return null;}}
+    private static String readLimited(InputStream in)throws Exception{
+        ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buffer=new byte[8192];int n;
+        while((n=in.read(buffer))!=-1){if(out.size()+n>LIMIT)throw new IllegalArgumentException("Archivo demasiado grande");out.write(buffer,0,n);}
+        return out.toString("UTF-8");
+    }
+    private void applyFullscreen(){getWindow().getDecorView().setSystemUiVisibility(fullscreen?(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION):0);}
+    private String diagnostics(){
+        JSONObject out=new JSONObject();
+        try {
+            ActivityManager am=getSystemService(ActivityManager.class);
+            if(am!=null){ActivityManager.MemoryInfo info=new ActivityManager.MemoryInfo();am.getMemoryInfo(info);out.put("availableMiB",info.availMem/1048576L);out.put("totalMiB",info.totalMem/1048576L);}
+            out.put("cores",Runtime.getRuntime().availableProcessors());
+            BatteryManager bm=getSystemService(BatteryManager.class);
+            if(bm!=null){int v=bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);if(v>=0&&v<=100)out.put("battery",v);}
+            PowerManager pm=getSystemService(PowerManager.class);
+            if(pm!=null){String[] thermal={"Normal","Ligero","Moderado","Severo","Crítico","Emergencia","Apagado"};int t=pm.getCurrentThermalStatus();if(t>=0&&t<thermal.length)out.put("thermal",thermal[t]);}
+            long bytes=0;for(AtomicFile f:checkpoints)bytes+=f.getBaseFile().length();out.put("checkpointKiB",bytes/1024.0);
+        }catch(Exception ignored){}
+        return out.toString();
+    }
+    public final class GridBridge {
+        @JavascriptInterface public String deviceDiagnostics(){return diagnostics();}
+        @JavascriptInterface public String fluidMath(double a,double v,double d){if(!NATIVE_MATH)return null;try{double[] r=nativeFluid(a,v,d);return r==null?null:new org.json.JSONArray(r).toString();}catch(Exception|LinkageError e){return null;}}
+        @JavascriptInterface public String materialMath(double f,double a,double l,double e){if(!NATIVE_MATH)return null;try{double[] r=nativeMaterial(f,a,l,e);return r==null?null:new org.json.JSONArray(r).toString();}catch(Exception|LinkageError ex){return null;}}
+        @JavascriptInterface public boolean saveAutosave(String raw){return save(autosave,raw);}
+        @JavascriptInterface public String readAutosave(){return read(autosave);}
+        @JavascriptInterface public boolean saveCheckpoint(int slot,String raw){return slot>=0&&slot<2&&save(checkpoints[slot],raw);}
+        @JavascriptInterface public String readCheckpoint(int slot){return slot>=0&&slot<2?read(checkpoints[slot]):null;}
+        @JavascriptInterface public void haptic(){runOnUiThread(()->{if(game!=null)game.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);});}
+        @JavascriptInterface public void toggleFullscreen(){runOnUiThread(()->{fullscreen=!fullscreen;applyFullscreen();});}
+        @JavascriptInterface public void exportSave(String raw){if(!validSize(raw))return;runOnUiThread(()->{
+            if(pendingExport!=null){message("Ya existe una exportación en curso");return;}
+            pendingExport=raw;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/json");i.putExtra(Intent.EXTRA_TITLE,"atomic-grid-partida.json");
+            try{startActivityForResult(i,EXPORT);}catch(Exception ex){pendingExport=null;message("Selector no disponible");}
+        });}
+        @JavascriptInterface public void importSave(){runOnUiThread(()->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");try{startActivityForResult(i,IMPORT);}catch(Exception ex){message("Selector no disponible");}});}
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if(request==EXPORT){String raw=pendingExport;pendingExport=null;if(result!=RESULT_OK||data==null||data.getData()==null||raw==null)return;
+            try(OutputStream out=getContentResolver().openOutputStream(data.getData(),"wt")){if(out==null)throw new IllegalStateException();out.write(raw.getBytes(StandardCharsets.UTF_8));message("Copia exportada");}catch(Exception ex){message("No se pudo exportar la partida");}
+        }else if(request==IMPORT&&result==RESULT_OK&&data!=null&&data.getData()!=null){
+            try(InputStream in=getContentResolver().openInputStream(data.getData())){if(in==null)throw new IllegalStateException();String raw=readLimited(in);new AlertDialog.Builder(this).setTitle("Restaurar partida").setMessage("¿Sustituir la partida actual por la copia seleccionada?").setNegativeButton("Cancelar",null).setPositiveButton("Restaurar",(d,w)->js("if(window.receiveSave)window.receiveSave("+JSONObject.quote(raw)+")")).show();}catch(Exception ex){message("No se pudo leer la copia (máximo 8 MiB)");}
+        }
+    }
+    @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);out.putBoolean("fullscreen",fullscreen);if(pendingExport!=null&&pendingExport.length()<100000)out.putString("pendingExport",pendingExport);}
+    @Override public void onBackPressed(){if(game==null){super.onBackPressed();return;}game.evaluateJavascript("window.nativeBack?window.nativeBack():false",v->{if(!"true".equals(v))new AlertDialog.Builder(this).setTitle("Salir de Atomic Grid").setMessage("La partida se guarda automáticamente.").setNegativeButton("Continuar",null).setPositiveButton("Salir",(d,w)->finish()).show();});}
+    @Override protected void onPause(){js("if(window.pauseGame)window.pauseGame()");if(game!=null)game.onPause();super.onPause();}
+    @Override protected void onResume(){super.onResume();if(game!=null)game.onResume();applyFullscreen();}
+    @Override protected void onDestroy(){if(game!=null){game.removeJavascriptInterface("AndroidGrid");game.destroy();game=null;}super.onDestroy();}
+}

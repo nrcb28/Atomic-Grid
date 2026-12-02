@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.18)
+project(atomic_grid_math LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+add_executable(math_test test.cpp)
+enable_testing()
+add_test(NAME math_test COMMAND math_test)

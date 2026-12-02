@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.22.1)
+project(atomicgrid_math LANGUAGES CXX)
+add_library(atomicgrid_math SHARED math_jni.cpp)
+target_compile_features(atomicgrid_math PRIVATE cxx_std_17)
+target_compile_options(atomicgrid_math PRIVATE -Wall -Wextra)

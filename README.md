@@ -1,0 +1,119 @@
+# Atomic Grid Android — alfa 0.8.0
+
+Actualización de la 0.7. Conserva el esquema de juego v6, la simulación, las partidas históricas compatibles y el paquete Android 10+. No se cambian las reglas del motor nuclear ficticio.
+
+## Novedades
+- Ajustes > Rendimiento: modo Automático, alternativo a Ahorro/Equilibrado/Calidad. Usa media móvil del tiempo de preparación de interfaz en CPU y periodos de espera para evitar cambios rápidos. No mide FPS reales ni tiempo de GPU. El modo manual no cambia automáticamente. Mantiene máximo 100 parcelas detalladas.
+- Minimap regional desplegable: resumen de hasta 100 sectores, con edificios, ciudades y sector seleccionado; pulsar para navegar. No dibuja geometría adicional de las parcelas del mundo.
+- Diagnóstico local bajo demanda en Ajustes: tiempo del último tick y preparación de interfaz, perfil efectivo, RAM del sistema, núcleos lógicos disponibles, batería, estado térmico categórico de Android (no grados Celsius) y tamaño de los checkpoints. En navegador los indicadores no disponibles se indican explícitamente. No hay telemetría ni conexiones.
+- Compresión GZIP de checkpoints en el almacenamiento privado Android con AtomicFile. Si comprimir aumenta tamaño, usa JSON original; lee JSON previo sin migración. Límite de 8 MiB en entrada y salida descomprimida, rechazo de GZIP corrupto. Las exportaciones siguen siendo JSON para mantener compatibilidad; los archivos privados comprimidos no son legibles por versiones anteriores de la app. El navegador sigue guardando JSON. La compresión implica trabajo de CPU; no se ha medido el impacto móvil.
+- CI añade pruebas Java del codec; conserva matriz APK con y sin NDK. No se ha ejecutado CI ni compilado el APK localmente.
+
+## Verificación
+`node --test tests/*.test.js`: 71 pruebas superadas (65 anteriores + 6 nuevas). Java JDK: 8 comprobaciones del codec. C++ escritorio: 5 comprobaciones. Ver TEST_RESULTS.txt. No hay SDK/NDK Android ni Rust localmente; no se ha validado la interfaz física, RAM, batería, GPU, estado térmico, compilación del APK ni integración JNI Android. Para compilar seguir las instrucciones históricas de Android Studio / GitHub Actions. El HTML autónomo permite probar el juego en navegador sin los servicios Android.
+
+---
+
+# Atomic Grid Android — alfa 0.7.0 (rendimiento y resiliencia)
+
+Actualización de la alfa 0.6. Motor de simulación y esquema de partidas v6 conservados; versión de aplicación 0.7.0.
+
+## Cambios de rendimiento
+- Sector visible fijo de 10 × 10; búsqueda indexada de edificios por parcela y filtrado de ciudades y aristas locales. El mundo completo sigue simulado.
+- Tres perfiles: Ahorro (3D deshabilitado y 0 vehículos dibujados), Equilibrado (12 vehículos, máximo 960 × 540 píxeles de buffer), Calidad (24 vehículos, máximo 1280 × 720). Los vehículos permanecen estáticos cuando se pausa; se respeta la preferencia del sistema de movimiento reducido. El perfil no modifica las reglas del motor.
+- WebGL bajo demanda: compara una firma de la geometría visible, selección, cámara, calidad y resolución. Conserva canvas, programa y buffer entre actualizaciones; descarta recursos al ocultar la vista y recupera contexto perdido. El mapa 2D permanece disponible.
+- Reloj sin sondeo periódico en pausa, segundo plano o mientras se editan campos. Agrupación de guardados cada 3 s durante la simulación; guardado inmediato en comandos, pausa y exportación. Un cierre abrupto puede perder los últimos cambios no guardados.
+- Dos checkpoints alternos, con número de secuencia y validación del motor. Si el más reciente no es válido, se usa el anterior. Android usa AtomicFile en almacenamiento privado, con respaldo en localStorage si falla la escritura nativa. Las copias anteriores v2–v6 se leen sin cambiar el esquema. La v1 sigue siendo incompatible. Límite nativo de 8 MiB por archivo; cuotas del navegador dependen del dispositivo.
+- Fallback científico: resultados de C++ contrastados con JavaScript; errores JNI, JSON inválido o discrepancias se resuelven con JavaScript. Aplica solo a los dos bancos generales de fluidos/materiales; no al motor completo.
+- Sin Internet: todos los assets empaquetados, sin permiso INTERNET, cargas de red bloqueadas en WebView. El APK requiere Android 10+; la compilación inicial necesita descargar las herramientas.
+
+## Pruebas y compilación
+`node --test tests/*.test.js` — 65/65 pruebas locales, incluidas 14 nuevas. C++ escritorio: cinco comprobaciones superadas. `TEST_RESULTS.txt` contiene el registro. Las pruebas de interfaz son simuladas; no se ha verificado el renderizado físico de GPU ni la batería. Chromium headless no terminó en el entorno. Android SDK/NDK y Rust no disponibles localmente; no hay APK compilado. GitHub Actions tiene matriz `nativeMath: false/true` para generar dos APK de depuración, con y sin NDK; estos workflows aún no se han ejecutado. Para compilar localmente con Gradle y SDK: `gradle :app:assembleDebug` o `gradle -PnativeMath=true :app:assembleDebug` (requiere NDK 27.2.12479018 y CMake 3.22.1). No se ha medido el rendimiento físico ni se promete un porcentaje de mejora.
+
+---
+## Documentación histórica (alfa 0.6 y anteriores)
+
+# Atomic Grid Android — 0.6.0-alpha
+
+Juego de gestión industrial offline. Aplicación Android con contenedor Java/WebView y motor JavaScript independiente y determinista. Android 10 (API 29) o superior; WebView actualizado recomendado. No utiliza permisos de red, cuentas ni bibliotecas externas en ejecución. No es un motor 3D ni una implementación Godot.
+
+## Compilar un APK
+
+**Android Studio:** abrir esta carpeta como proyecto Gradle, usar JDK 17 y SDK Android 35. El proyecto fija AGP 8.7.3; usar Gradle 8.9 (instalación local o configuración de Android Studio). Si se necesita wrapper, ejecutar `gradle wrapper --gradle-version 8.9` con Gradle instalado. En Android Studio: Build > Build APK(s). Alternativamente, `gradle :app:assembleDebug`. Salida: `app/build/outputs/apk/debug/app-debug.apk`.
+
+**GitHub Actions:** crear un repositorio propio (privado si se prefiere), subir el contenido completo de esta carpeta, incluida `.github/workflows/android.yml`. En Actions, seleccionar “Atomic Grid Android alpha”, Run workflow. Al finalizar correctamente, descargar el artefacto `Atomic-Grid-Android-Alpha-APK`, descomprimirlo e instalar el APK de depuración. El workflow instala SDK 35, usa Java 17 y Gradle 8.9, ejecuta las pruebas y lint. El archivo APK no está incluido: no se pudo instalar el SDK en el entorno de creación. El flujo CI se entrega configurado pero no ejecutado.
+
+## Cómo jugar
+
+1. Construir una mina en parcela 23, tratamiento en otra parcela terrestre y un centro logístico si se necesita espacio.
+2. Pulsar +1 día o reanudar; las obras tardan varios días. Vender materiales desde Industria.
+3. Construir una central ficticia; completar sus tres hitos virtuales y comprar créditos de combustible en Industria. La electricidad se vende automáticamente al mercado.
+4. Aceptar contratos de Empresa, mantener instalaciones, contratar empleados y construir laboratorio y custodia. Como alternativa comercial, instalar Certificación y Fabricación virtual y completar sus hitos para disponer de una cadena ficticia integrada.
+5. En Ajustes se puede iniciar una partida Normal, Sandbox o Desafío con semilla reproducible. Guardado automático local en cada acción/tick, pausa al salir de la app. Las partidas 0.2, 0.3 y 0.4 se migran al primer arranque si el guardado local está disponible; las partidas 0.1 no se migran; desinstalar o borrar datos elimina las partidas de esta alfa.
+
+## Estructura
+
+- `app/src/main/assets/engine.js`: estado, comandos, reloj discreto, economía, recursos, simulación y validación.
+- `app/src/main/assets/index.html`: interfaz táctil con cinco pestañas.
+- `app/src/main/java/.../MainActivity.java`: actividad Android, recursos locales, red bloqueada, ciclo de vida.
+- `tests/engine.test.js`: pruebas automáticas; ejecutar `node --test tests/*.test.js`.
+- `TEST_RESULTS.txt`: resultados reales de las pruebas locales.
+
+## Límites
+
+Motor comprobado con Node.js; compilación Gradle y comportamiento WebView/instalación en un dispositivo aún no verificados. Chromium bloqueó la navegación local; se verificaron las cinco vistas mediante un DOM simulado en Node.js, no mediante un navegador real. El guardado es local, no SQLite ni sincronización en nube. Logística regional con rutas por tramos y capacidad por envío, no vehículos animados ni congestión compartida; clima y gestión simplificados. Modelos nucleares totalmente ficticios, sin física o procedimientos operativos especializados. Banco didáctico energético genérico independiente. Faltan vehículos animados, simulación 3D, campaña extensa, prueba de accesibilidad y distribución firmada de producción.
+
+## Novedades 0.3
+
+- Tres ciudades con demanda variable. Selecciona parcelas y construye conexiones con sus vecinas desde **Construir infraestructura**. Las tres capas del mapa se pueden mostrar por separado.
+- Carreteras y ferrocarriles: conecta un centro logístico terminado a una ciudad. En Industria elige material y cantidad, y pulsa **Enviar carga seleccionada** en una ruta regional. Las rutas se calculan con búsqueda en anchura; los plazos, costes y capacidades por envío son reglas de juego. Una expedición ya contratada continúa aunque se retire un tramo.
+- Electricidad regional: conecta centrales ficticias a ciudades mediante líneas eléctricas. El mercado general tiene prioridad; el excedente puede venderse con una prima de 12%, respetando la demanda de la ciudad y la capacidad compartida de 80 MWh por tramo y día. No es un modelo de ingeniería eléctrica real.
+- Siete misiones con recompensas únicas. Dos indicadores de presión competitiva modifican el precio comercial. No son empresas autónomas completas.
+- Bancos didácticos independientes: calor sensible y circuito resistivo, además del balance energético anterior.
+- 21 pruebas locales: 18 de motor (incluida regresión de 30 semillas x 120 días) y tres de interfaz con DOM simulado. No se ha compilado ni instalado el APK por falta del SDK Android.
+
+
+## Novedades 0.4
+
+- 12 instalaciones: se añaden parque solar, parque eólico, almacenamiento eléctrico y reciclaje de subproductos genéricos. La producción renovable depende de clima, condición y nivel.
+- Baterías con capacidad de 160 MWh por nivel (240 con investigación), límite de carga y descarga de 40 MWh por nivel y pérdidas de carga abstractas del 10%. Se cargan con excedentes, se descargan ante déficit spot; se valida el balance diario y acumulado. Las baterías son ideales en descarga; no se modela una batería industrial real.
+- Edificios ampliables hasta nivel 3, 6 investigaciones y 11 misiones. El reciclaje no procesa residuos nucleares, solo subproductos generales.
+- Dos empresas autónomas con caja, ingresos, gastos, capacidad y reinversión. Mercado simplificado, no simulación competitiva exhaustiva. La central y toda la cadena nuclear siguen siendo ficticias y no operativas.
+- Android: guardado privado adicional mediante AtomicFile; importación y exportación con el selector de documentos del sistema (máximo 2 MB, confirmación y validación del motor); respuesta háptica opcional; modo inmersivo; botón Atrás con pausa y confirmación de salida. No requiere permisos de almacenamiento generales ni Internet. Una copia exportada permite migrar una partida entre instalaciones compatibles. En navegador hay una alternativa de importación/exportación JSON.
+- Gestos de zoom con dos dedos en mapa, distribución mejorada en pantallas pequeñas y orientación horizontal. No se ha comprobado el gesto físicamente en un teléfono.
+- 31 pruebas Node: 26 de motor y 5 de interfaz simulada. Incluyen 3.600 jornadas de regresión original más 3.000 jornadas nuevas repetidas para comprobar determinismo. El fallo descubierto en la ampliación de rivales se corrigió limitando su capacidad a 160.
+- El archivo TEST_RESULTS.txt refleja la ejecución real. La interfaz Java y los servicios nativos no se han compilado ni ejecutado: no hay SDK Android y la resolución DNS de dl.google.com falla. Chromium tampoco completó la navegación local. El flujo de CI y la generación del APK quedan por validar en un entorno con SDK. No se incluye APK, no se afirma que la compilación esté verificada.
+
+
+## Novedades 0.5
+
+- En Empresa: políticas salariales (estándar, bienestar y ahorro), moral y formación general en tres niveles. Cada curso dura tres días y cuesta 2.500 €, aumentando la productividad de las instalaciones mineras, de tratamiento y reciclaje. No altera los modelos nucleares ficticios.
+- Órdenes de mantenimiento programadas a dos días, cancelables, con pago al ejecutarse. Si faltan fondos, la orden termina sin reparación y se registra una advertencia.
+- Restauración de terrenos mineros: indicador de impacto abstracto, 18 €/unidad, sin regeneración de reservas ni modificación del inventario.
+- Informes de ingresos y gastos por jornada, media de flujo de caja en hasta 14 días, estimación a 30 días y autonomía de tesorería. La previsión es lineal y no supone una garantía de rentabilidad.
+- En Ajustes: dos bancos didácticos independientes adicionales (mecánica clásica y estadística descriptiva). Cinco bancos en total. Mejoras menores de accesibilidad y distribución táctil.
+- Migración de guardados 0.4 a 0.5 sin modificar inventarios, caja, mapa ni ampliaciones. El historial de gestión comienza en la migración.
+- 41 pruebas locales superadas (34 de motor, 7 de interfaz DOM simulada). La nueva regresión verifica 20 semillas, dos ejecuciones de 150 días por semilla (6.000 ticks), además de las 6.600 jornadas de regresión previas. Ver TEST_RESULTS.txt.
+- Se conserva el contenedor Android Java/WebView y el flujo de compilación. No se ha compilado ni instalado el APK en este entorno; faltan SDK/Gradle y verificación en dispositivo real. No se ha implementado 3D nativo ni Rust. La vista previa HTML es autónoma.
+
+## Novedades 0.6 — alfa ampliada
+
+- Territorio ampliable desde 10×10 hasta 20×20, 50×50 y 100×100 (10.000 parcelas). La ampliación remapea ciudades, edificios, redes, restauraciones y trazados, preserva los recursos existentes y cuesta capital. Los sectores son de 10×10: usa sus coordenadas X/Y para navegar. Los biomas son etiquetas procedurales; las nuevas parcelas se generan determinísticamente. Solo se dibujan 100 parcelas por sector, aunque la simulación mantiene el mapa completo.
+- Vista 3D opcional mediante WebGL, cámara orbitable, edificios volumétricos, módulos y redes. No es un motor 3D nativo; la construcción sigue realizándose en el mapa isométrico. La vista se dibuja bajo demanda, limita la densidad de píxeles y no mantiene un bucle GPU continuo. Dispositivos sin WebGL conservan el mapa isométrico.
+- Camiones/trenes ilustrativos animados mediante SVG para expediciones regionales nuevas con trazado guardado; no representan una simulación física continua ni congestión. Las animaciones se limitan a 30 expediciones y al sector visible.
+- Tres destinos comerciales ficticios, expediciones de mineral/material general con coste, plazo y pago al entregar. Asistente empresarial de reglas locales, opcional y sin IA generativa. No hay un modelo de empresas multinacionales completo.
+- Taller de servicio, oficina y jardín para instalaciones generales. Taller reduce el desgaste general un 20%; los otros dos son visuales. Efecto de confirmación sintetizado opcional mediante WebAudio; no es una banda sonora ambiental completa.
+- Bancos independientes de caudal y elasticidad lineal; no modifican la simulación nuclear ficticia. C++ con JNI opcional y fallback JavaScript. Código Rust de referencia independiente, aún no compilado ni integrado en el APK.
+- Guardados v2–v5 migran a v6. En Android se conserva el límite de importación de 2 MB; el mapa vacío de 10.000 parcelas está por debajo de ese límite. No se garantiza el tamaño de toda partida futura muy compleja.
+- 51 pruebas Node superadas (41 anteriores adaptadas al esquema v6 y 10 nuevas), 5 comprobaciones C++ de escritorio, biblioteca JNI compilada con las cabeceras JDK de escritorio. No se verificó ABI Android, Rust, renderizado GPU real, audio o gestos en un dispositivo. No se ha medido el consumo de batería ni se ha compilado un APK.
+
+### Compilación opcional C++ para Android
+
+Con SDK 35, Gradle 8.9, JDK 17 y NDK/CMake instalados:
+
+```sh
+sdkmanager 'ndk;27.2.12479018' 'cmake;3.22.1'
+gradle -PnativeMath=true :app:assembleDebug
+```
+
+Sin la propiedad `nativeMath`, la app compila sin C++ y utiliza JavaScript. Para comprobar los módulos independientes: `g++ -std=c++17 native/cpp/test.cpp -o math_test && ./math_test`; `cargo test --manifest-path native/rust/Cargo.toml` (requiere Rust). No se incluyen binarios Android ni bibliotecas de escritorio.
