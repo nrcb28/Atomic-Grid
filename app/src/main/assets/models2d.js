@@ -33,6 +33,10 @@ const models=Object.freeze({
  computing:()=>box(0,0,26,23,12,'#8eafd2')+windowRow(-21,-24,3)+windowRow(-21,-16,3)+roofVent(-12,-42)+roofVent(10,-44)+line(6,-14,22,-22,'#76d6c6',3)+rect(10,-12,8,6,'#a7c7d9',1),
  waterworks:()=>box(-14,0,14,13,8,'#91c7c9')+tank(11,-7,26,'#7aabb7')+tank(23,1,16,'#95c8cf')+line(-15,-19,10,-16,'#d6e2e0',3)+circle(9,-33,3,'#94d9d3'),
  workshop:()=>box(0,0,25,18,11,'#c9b29a')+rect(-17,-18,14,12,'#425864',1)+rect(-15,-15,10,2,'#aebbc2')+roofVent(14,-33)+container(22,5,'#aa8d68')+line(-26,0,24,0,'#e5bf7c',2),
+ port:()=>polygon('-32,3 -4,-12 34,4 5,18','#567c8c')+polygon('-30,1 -10,-9 27,8 7,17','#b6ab8e')+box(-15,-4,12,12,7,'#a9b6bd')+container(3,3,'#c27d5c')+container(17,7,'#7cabc3')+line(5,1,5,-45,'#e1bd70',4)+line(5,-45,27,-45,'#e1bd70',3)+line(24,-45,24,-19,'#dcd7b9',1)+polygon('-26,8 -16,4 -3,12 -9,17 -22,15','#344e65')+rect(-19,7,9,5,'#c8dce2',1),
+ airport:()=>polygon('-32,0 -1,-16 33,-1 0,17','#566777')+line(-26,0,20,7,'#d8dddb',2)+box(-13,-6,14,12,7,'#b3c9d6')+box(11,-8,5,31,5,'#9aaebc')+rect(6,-41,10,5,'#a8e1e4',1)+polygon('2,4 18,-5 21,-3 14,3 25,8 23,10 10,7 6,12 3,11 6,5','#e3e7e5'),
+ mall:()=>box(0,0,27,17,12,'#d6b895')+windowRow(-21,-19,4)+rect(-7,-12,14,12,'#6f9fae',2)+line(-21,-8,22,-8,'#e1c48c',3)+roofVent(-12,-38)+tree(26,3)+rect(8,-24,14,5,'#c58a65',1),
+ robotics:()=>box(0,0,24,24,11,'#abaad8')+windowRow(-20,-24,3)+rect(8,-22,13,12,'#5d768f',1)+roofVent(12,-44)+line(-13,-31,-13,-46,'#d9b786',3)+line(-13,-46,-3,-53,'#d9b786',3)+line(-3,-53,7,-46,'#d9b786',3)+circle(-3,-53,3,'#c4d2df'),
  city:()=>box(-15,-1,12,28,7,'#b1c9d8')+box(12,-3,14,40,8,'#90adca')+box(0,5,12,17,7,'#cbb899')+rect(7,-32,7,5,'#d1e5f1')
 });
 function sprite(kind,x,y,options={}){
@@ -61,12 +65,18 @@ function vehicle(kind){
  if(kind==='road')return rect(-9,-5,10,9,'#dfa86c',2)+rect(1,-5,7,9,'#f1d2a4',2)+rect(3,-4,4,3,'#5d8195',1)+circle(-6,5,2,'#14242b')+circle(5,5,2,'#14242b');
  return '';
 }
+function weatherOverlay(weather,day,detail=true){
+ if(!detail||!Number.isSafeInteger(day)||!['Lluvia','Tormenta'].includes(weather))return '';
+ let n=weather==='Tormenta'?36:18,out='';
+ for(let i=0;i<n;i++){let x=(i*173+day*29)%760,y=(i*83+day*17)%390;out+=line(x,y,x-5,y+12,'#b5dce9',1);}
+ return '<g data-weather="'+weather+'" opacity="'+(weather==='Tormenta'?'.46':'.30')+'" pointer-events="none">'+out+'</g>';
+}
 function routePosition(track,depart,arrival,day){
  if(!Array.isArray(track)||track.length<2||![depart,arrival,day].every(Number.isFinite)||arrival<=depart)return null;
  let progress=Math.max(0,Math.min(1,(day-depart)/(arrival-depart)))*(track.length-1);
  let index=Math.min(track.length-2,Math.floor(progress));
  return {a:track[index],b:track[index+1],fraction:progress-index};
 }
-const api={sprite,thumbnail,terrain,vehicle,routePosition,kinds:Object.freeze(Object.keys(models))};
+const api={sprite,thumbnail,terrain,vehicle,weatherOverlay,routePosition,kinds:Object.freeze(Object.keys(models))};
 if(typeof module!=='undefined')module.exports=api;else root.GridModels2D=api;
 })(globalThis);
