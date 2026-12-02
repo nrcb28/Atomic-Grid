@@ -16,6 +16,10 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import java.io.ByteArrayInputStream;
+import java.util.Collections;
+import java.util.Set;
 import android.webkit.WebSettings;
 import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
@@ -36,6 +40,8 @@ public final class MainActivity extends Activity {
     private static native double[] nativeMaterial(double f,double a,double l,double e);
     private static final int EXPORT=41, IMPORT=42, LIMIT=SaveCodec.LIMIT;
     private static final String ENTRY="file:///android_asset/index.html";
+    private static final Set<String> ASSETS=Collections.unmodifiableSet(new java.util.HashSet<>(java.util.Arrays.asList(
+        ENTRY,"file:///android_asset/engine.js","file:///android_asset/performance.js","file:///android_asset/forecast.js","file:///android_asset/forecast-runner.js")));
     private WebView game;
     private AtomicFile autosave;
     private AtomicFile[] checkpoints;
@@ -46,6 +52,7 @@ public final class MainActivity extends Activity {
         autosave=new AtomicFile(new File(getFilesDir(),"autosave.json"));
         checkpoints=new AtomicFile[]{new AtomicFile(new File(getFilesDir(),"checkpoint-0.json")),new AtomicFile(new File(getFilesDir(),"checkpoint-1.json"))};
         if(state!=null){pendingExport=state.getString("pendingExport");fullscreen=state.getBoolean("fullscreen");}
+        WebView.setWebContentsDebuggingEnabled(false);
         game=new WebView(this); game.setBackgroundColor(Color.rgb(11,20,29));
         WebSettings settings=game.getSettings();
         settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);
@@ -56,6 +63,11 @@ public final class MainActivity extends Activity {
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         game.setWebViewClient(new WebViewClient(){
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request){return true;}
+            @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request){
+                String url=request.getUrl().toString();
+                if(ASSETS.contains(url)||url.startsWith("blob:"))return null;
+                return new WebResourceResponse("text/plain","UTF-8",403,"Forbidden",Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));
+            }
         });
         game.setWebChromeClient(new WebChromeClient());
         game.addJavascriptInterface(new GridBridge(),"AndroidGrid");
@@ -73,8 +85,8 @@ public final class MainActivity extends Activity {
     private synchronized String read(AtomicFile file){try{if(file.getBaseFile().length()>LIMIT)return null;byte[] bytes=file.readFully();return SaveCodec.decode(bytes);}catch(Exception ex){return null;}}
     private static String readLimited(InputStream in)throws Exception{
         ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buffer=new byte[8192];int n;
-        while((n=in.read(buffer))!=-1){if(out.size()+n>LIMIT)throw new IllegalArgumentException("Archivo demasiado grande");out.write(buffer,0,n);}
-        return out.toString("UTF-8");
+        while((n=in.read(buffer))!=-1){if(n==0||n>LIMIT-out.size())throw new IllegalArgumentException("Archivo demasiado grande");out.write(buffer,0,n);}
+        return SaveCodec.decodeUtf8(out.toByteArray());
     }
     private void applyFullscreen(){getWindow().getDecorView().setSystemUiVisibility(fullscreen?(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY|View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION):0);}
     private String diagnostics(){

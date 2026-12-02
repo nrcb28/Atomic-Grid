@@ -43,6 +43,11 @@ pub fn survey(input:&[Tile],size:usize,workers:usize)->Option<Vec<Sector>>{
 #[no_mangle]
 pub unsafe extern "C" fn ag_industry_survey(input:*const Tile,len:usize,size:usize,workers:usize,output:*mut Sector,out_len:usize)->i32{
     if input.is_null()||output.is_null()||![10,20,50,100].contains(&size)||len!=size*size||out_len!=(size/10).pow(2){return 0}
+    let a=input as usize;let b=output as usize;
+    if a%std::mem::align_of::<Tile>()!=0||b%std::mem::align_of::<Sector>()!=0{return 0}
+    let Some(a_end)=a.checked_add(len*std::mem::size_of::<Tile>()) else{return 0};
+    let Some(b_end)=b.checked_add(out_len*std::mem::size_of::<Sector>()) else{return 0};
+    if a<b_end&&b<a_end{return 0}
     std::panic::catch_unwind(||{
         let tiles=unsafe{std::slice::from_raw_parts(input,len)};
         match survey(tiles,size,workers){

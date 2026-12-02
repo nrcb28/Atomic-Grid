@@ -4,6 +4,8 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.charset.CodingErrorAction;
+import java.nio.ByteBuffer;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
@@ -11,6 +13,10 @@ import java.util.zip.GZIPOutputStream;
 public final class SaveCodec {
     public static final int LIMIT = 8 * 1024 * 1024;
     private SaveCodec() {}
+    public static String decodeUtf8(byte[] bytes) throws IOException {
+        if(bytes==null||bytes.length>LIMIT)throw new IOException("Save too large");
+        return StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString();
+    }
     public static byte[] encode(String raw) throws IOException {
         if(raw == null || raw.length() > LIMIT) throw new IOException("Save too large");
         byte[] source = raw.getBytes(StandardCharsets.UTF_8);
@@ -23,7 +29,7 @@ public final class SaveCodec {
     public static String decode(byte[] bytes) throws IOException {
         if(bytes == null || bytes.length > LIMIT) throw new IOException("Save too large");
         if(bytes.length < 2 || (bytes[0]&255)!=31 || (bytes[1]&255)!=139)
-            return new String(bytes,StandardCharsets.UTF_8);
+            return decodeUtf8(bytes);
         try(GZIPInputStream in = new GZIPInputStream(new ByteArrayInputStream(bytes))) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] buf = new byte[8192]; int n;
@@ -31,7 +37,7 @@ public final class SaveCodec {
                 if(n>LIMIT-out.size()) throw new IOException("Expanded save too large");
                 out.write(buf,0,n);
             }
-            return out.toString("UTF-8");
+            return decodeUtf8(out.toByteArray());
         }
     }
 }

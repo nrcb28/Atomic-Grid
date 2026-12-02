@@ -49,9 +49,13 @@ extern "C" JNIEXPORT jintArray JNICALL Java_com_atomicgrid_game_NativeSector_ini
 extern "C" JNIEXPORT jboolean JNICALL Java_com_atomicgrid_game_NativeSector_draw(JNIEnv* env,jclass,jintArray state,jfloat angle,jfloat distance,jfloat aspect){
     if(!state||env->GetArrayLength(state)!=6)return JNI_FALSE;
     jint a[6]{};env->GetIntArrayRegion(state,0,6,a);if(env->ExceptionCheck())return JNI_FALSE;
-    if(a[2]<0||a[3]<0||a[4]<0||a[5]<=0||a[5]>static_cast<jint>(ag::sector::max_vertices))return JNI_FALSE;
+    if(a[2]<0||a[3]<0||a[4]<0||a[5]<=0||a[5]%3!=0||a[5]>static_cast<jint>(ag::sector::max_vertices))return JNI_FALSE;
     try{
         const auto mat=ag::sector::camera(angle,distance,aspect);
+        if(!glIsProgram(static_cast<GLuint>(a[0]))||!glIsBuffer(static_cast<GLuint>(a[1])))return JNI_FALSE;
+        glBindBuffer(GL_ARRAY_BUFFER,static_cast<GLuint>(a[1]));
+        GLint bytes=0;glGetBufferParameteriv(GL_ARRAY_BUFFER,GL_BUFFER_SIZE,&bytes);
+        if(bytes<0||static_cast<std::size_t>(bytes)<static_cast<std::size_t>(a[5])*sizeof(ag::sector::Vertex))return JNI_FALSE;
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
         glUseProgram(static_cast<GLuint>(a[0]));
         glUniformMatrix4fv(a[4],1,GL_FALSE,mat.data());

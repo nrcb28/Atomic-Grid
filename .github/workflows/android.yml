@@ -38,6 +38,20 @@ jobs:
           java -cp /tmp/atomic-java SaveCodecTest
           javac -d /tmp/atomic-java app/src/main/java/com/atomicgrid/game/SectorScene.java native/java/SectorSceneTest.java
           java -cp /tmp/atomic-java SectorSceneTest
+  security-native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Address and undefined-behavior sanitizers
+        run: |
+          for name in test sector_test; do
+            g++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer native/cpp/$name.cpp -o /tmp/ag-$name
+            /tmp/ag-$name
+          done
+      - name: Rust release tests with overflow checks
+        run: cargo test --release --manifest-path native/rust/Cargo.toml
+        env:
+          RUSTFLAGS: '-C overflow-checks=yes'
   arm64-assembly:
     runs-on: ubuntu-24.04-arm
     steps:

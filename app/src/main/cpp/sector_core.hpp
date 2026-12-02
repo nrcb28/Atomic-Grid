@@ -53,7 +53,7 @@ inline Mat multiply(const Mat& a,const Mat& b){
 #endif
 }
 inline Mat perspective(float aspect){
-    if(!std::isfinite(aspect)||aspect<=0)throw std::invalid_argument("Invalid aspect");
+    if(!std::isfinite(aspect)||aspect<1.f/16384.f||aspect>16384.f)throw std::invalid_argument("Invalid aspect");
     const float f=1.f/std::tan(3.14159265358979323846f/8.f),n=.1f,z=100.f;
     return {f/aspect,0,0,0,0,f,0,0,0,0,(z+n)/(n-z),-1,0,0,2*z*n/(n-z),0};
 }

@@ -16,6 +16,8 @@ public class SaveCodecTest {
         ByteArrayOutputStream bomb=new ByteArrayOutputStream();try(GZIPOutputStream g=new GZIPOutputStream(bomb)){g.write(new byte[SaveCodec.LIMIT+1]);}fails(bomb.toByteArray());
         try{SaveCodec.encode("x".repeat(SaveCodec.LIMIT+1));throw new AssertionError();}catch(IOException expected){}
         fails(new byte[SaveCodec.LIMIT+1]);
-        System.out.println("SaveCodec: 8 comprobaciones superadas; muestra repetitiva "+large.length()+" caracteres -> "+c.length+" bytes (no es un benchmark de partida real).");
+        fails(new byte[]{(byte)0xc3,0x28});
+        ByteArrayOutputStream invalid=new ByteArrayOutputStream();try(GZIPOutputStream g=new GZIPOutputStream(invalid)){g.write(new byte[]{(byte)0xc3,0x28});}fails(invalid.toByteArray());
+        System.out.println("SaveCodec: 10 comprobaciones superadas; muestra repetitiva "+large.length()+" caracteres -> "+c.length+" bytes (no es un benchmark de partida real).");
     }
 }
