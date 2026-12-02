@@ -34,6 +34,23 @@ function sprite(kind,x,y,options={}){
  return '<g class="building model-2d" data-model="'+kind+'" data-status="'+status+'" pointer-events="none" transform="translate('+x+' '+y+') scale('+scale+')" opacity="'+(options.disabled?.68:1)+'">'+models[kind]()+marker+'</g>';
 }
 function thumbnail(kind){return '<svg viewBox="-36 -76 72 92" width="48" height="48" aria-hidden="true">'+sprite(kind,0,0)+'</svg>'}
-const api={sprite,thumbnail,kinds:Object.freeze(Object.keys(models))};
+function terrain(kind,x,y,variant=0){
+ if(!Number.isFinite(x)||!Number.isFinite(y))return '';
+ let v=Number.isInteger(variant)?Math.abs(variant)%3:0;
+ let shape=kind==='water'?line(-17,-3,-5,-9,'#70a6be',1)+line(3,5,15,-1,'#70a6be',1):kind==='hill'?polygon('-28,4 -18,-8 -8,4','#a0956a')+polygon('12,3 22,-9 31,3','#a0956a'):kind==='land'?(v===0?tree(-23,1):v===1?circle(-24,0,3,'#9cc18a')+circle(21,2,3,'#9cc18a'):line(-23,2,-20,-4,'#a6c38a',2)+line(22,4,25,-2,'#a6c38a',2)):'';
+ return '<g pointer-events="none" transform="translate('+x+' '+y+')" opacity=".65">'+shape+'</g>';
+}
+function vehicle(kind){
+ if(kind==='rail')return rect(-11,-5,9,10,'#b7a3e6',2)+rect(0,-5,11,10,'#d9b8ff',2)+line(-2,0,0,0,'#243742',2)+circle(-8,5,2,'#14242b')+circle(6,5,2,'#14242b');
+ if(kind==='road')return rect(-9,-5,10,9,'#dfa86c',2)+rect(1,-5,7,9,'#f1d2a4',2)+rect(3,-4,4,3,'#5d8195',1)+circle(-6,5,2,'#14242b')+circle(5,5,2,'#14242b');
+ return '';
+}
+function routePosition(track,depart,arrival,day){
+ if(!Array.isArray(track)||track.length<2||![depart,arrival,day].every(Number.isFinite)||arrival<=depart)return null;
+ let progress=Math.max(0,Math.min(1,(day-depart)/(arrival-depart)))*(track.length-1);
+ let index=Math.min(track.length-2,Math.floor(progress));
+ return {a:track[index],b:track[index+1],fraction:progress-index};
+}
+const api={sprite,thumbnail,terrain,vehicle,routePosition,kinds:Object.freeze(Object.keys(models))};
 if(typeof module!=='undefined')module.exports=api;else root.GridModels2D=api;
 })(globalThis);

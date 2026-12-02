@@ -26,3 +26,7 @@ test('research effects have exact general logistics and land discounts',()=>{
  let s=E.create(42,'sandbox');assert.equal(E.shipmentFee(s,10),200);assert.equal(E.restorationRate(s),18);
  unlock(s,'market');unlock(s,'logisticsPlan');unlock(s,'greenDesign');assert.equal(E.shipmentFee(s,10),160);assert.equal(E.restorationRate(s),14);
 });
+
+test('route display uses full route progress, not the visible segment list',()=>{
+ let track=[0,1,2,3,4];assert.deepEqual(M.routePosition(track,0,8,3),{a:1,b:2,fraction:.5});assert.deepEqual(M.routePosition(track,0,8,8),{a:3,b:4,fraction:1});assert.equal(M.routePosition(track,2,2,2),null);assert.notEqual(M.vehicle('rail'),M.vehicle('road'));assert.notEqual(M.terrain('water',0,0),M.terrain('hill',0,0));
+});
