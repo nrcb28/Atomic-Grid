@@ -33,12 +33,14 @@ fn chunk(input:&[Tile],output:&mut[Sector],size:usize,first:usize){
 }
 pub fn survey(input:&[Tile],size:usize,workers:usize)->Option<Vec<Sector>>{
     if ![10,20,50,100].contains(&size)||input.len()!=size*size||input.iter().any(|t|t.reserve>t.initial||t.restored>t.initial-t.reserve){return None}
-    let count=(size/10).pow(2);let mut result=vec![Sector::default();count];
+    let count=(size/10).pow(2);let mut result=Vec::new();result.try_reserve_exact(count).ok()?;result.resize(count,Sector::default());
     let threads=workers.clamp(1,4).min(count);let block=(count+threads-1)/threads;
     if threads==1{chunk(input,&mut result,size,0);}
-    else{std::thread::scope(|scope|{for(i,part)in result.chunks_mut(block).enumerate(){scope.spawn(move||chunk(input,part,size,i*block));}});}
+    else{std::thread::scope(|scope|->Option<()>{for(i,part)in result.chunks_mut(block).enumerate(){std::thread::Builder::new().spawn_scoped(scope,move||chunk(input,part,size,i*block)).ok()?;}Some(())})?;}
     Some(result)
 }
+// Only one FFI survey may allocate workers at a time; each survey is still parallel.
+static SURVEY_GATE:std::sync::Mutex<()>=std::sync::Mutex::new(());
 /// Safety: JNI provides valid, aligned, disjoint arrays of the supplied lengths.
 #[no_mangle]
 pub unsafe extern "C" fn ag_industry_survey(input:*const Tile,len:usize,size:usize,workers:usize,output:*mut Sector,out_len:usize)->i32{
@@ -48,6 +50,7 @@ pub unsafe extern "C" fn ag_industry_survey(input:*const Tile,len:usize,size:usi
     let Some(a_end)=a.checked_add(len*std::mem::size_of::<Tile>()) else{return 0};
     let Some(b_end)=b.checked_add(out_len*std::mem::size_of::<Sector>()) else{return 0};
     if a<b_end&&b<a_end{return 0}
+    let _guard=match SURVEY_GATE.try_lock(){Ok(g)=>g,Err(_)=>return 0};
     std::panic::catch_unwind(||{
         let tiles=unsafe{std::slice::from_raw_parts(input,len)};
         match survey(tiles,size,workers){
@@ -98,5 +101,15 @@ use super::*;
    let result=survey(&input,10,1);assert_eq!(result.is_some(),valid);
    if let Some(out)=result{assert_eq!(out[0].reserve,u64::from(t.reserve));assert_eq!(out[0].extracted,u64::from(t.initial-t.reserve));}
   }
+ }
+}
+
+#[cfg(test)]mod memory_tests{
+ use super::*;
+ #[test]fn ffi_gate_is_nonblocking_and_preserves_output(){
+  let input=vec![Tile::default();100];let mut out=Sector{reserve:12,extracted:13,restored:14};
+  let guard=SURVEY_GATE.lock().unwrap();
+  unsafe{assert_eq!(ag_industry_survey(input.as_ptr(),100,10,1,&mut out,1),0);}
+  assert_eq!(out,Sector{reserve:12,extracted:13,restored:14});drop(guard);
  }
 }

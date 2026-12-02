@@ -129,8 +129,9 @@ public final class MainActivity extends Activity {
         JSONObject out=new JSONObject();
         try {
             ActivityManager am=getSystemService(ActivityManager.class);
-            if(am!=null){ActivityManager.MemoryInfo info=new ActivityManager.MemoryInfo();am.getMemoryInfo(info);out.put("availableMiB",info.availMem/1048576L);out.put("totalMiB",info.totalMem/1048576L);}
+            if(am!=null){ActivityManager.MemoryInfo info=new ActivityManager.MemoryInfo();am.getMemoryInfo(info);out.put("availableMiB",info.availMem/1048576L);out.put("totalMiB",info.totalMem/1048576L);out.put("lowMemory",info.lowMemory);out.put("memoryClassMiB",am.getMemoryClass());}
             out.put("cores",Runtime.getRuntime().availableProcessors());
+            Runtime rt=Runtime.getRuntime();out.put("javaHeapMiB",(rt.totalMemory()-rt.freeMemory())/1048576.0);out.put("nativeHeapMiB",android.os.Debug.getNativeHeapAllocatedSize()/1048576.0);
             BatteryManager bm=getSystemService(BatteryManager.class);
             if(bm!=null){int v=bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);if(v>=0&&v<=100)out.put("battery",v);}
             PowerManager pm=getSystemService(PowerManager.class);
@@ -173,6 +174,7 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public String materialMath(double f,double a,double l,double e){if(!NATIVE_MATH)return null;try{double[] r=nativeMaterial(f,a,l,e);return r==null?null:new org.json.JSONArray(r).toString();}catch(Exception|LinkageError ex){return null;}}
         @JavascriptInterface public boolean saveAutosave(String raw){return save(autosave,raw);}
         @JavascriptInterface public String readAutosave(){return read(autosave);}
+        @JavascriptInterface public String checkpointPolicy(){return "authenticated";}
         @JavascriptInterface public boolean saveCheckpoint(int slot,String raw){return slot>=0&&slot<2&&save(checkpoints[slot],raw);}
         @JavascriptInterface public String readCheckpoint(int slot){return slot>=0&&slot<2?read(checkpoints[slot]):null;}
         @JavascriptInterface public void haptic(){runOnUiThread(()->{if(game!=null)game.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);});}
@@ -220,6 +222,11 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);out.putBoolean("fullscreen",fullscreen);if(pendingExport!=null&&pendingExport.length()<100000)out.putString("pendingExport",pendingExport);}
     @Override public void onBackPressed(){if(game==null){super.onBackPressed();return;}game.evaluateJavascript("window.nativeBack?window.nativeBack():false",v->{if(!"true".equals(v))new AlertDialog.Builder(this).setTitle("Salir de Atomic Grid").setMessage("La partida se guarda automáticamente.").setNegativeButton("Continuar",null).setPositiveButton("Salir",(d,w)->finish()).show();});}
+    @Override public void onTrimMemory(int level){
+        super.onTrimMemory(level);
+        if(level>=android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)js("if(window.memoryPressure)window.memoryPressure()");
+    }
+    @Override public void onLowMemory(){super.onLowMemory();js("if(window.memoryPressure)window.memoryPressure()");}
     @Override protected void onPause(){js("if(window.pauseGame)window.pauseGame()");if(game!=null)game.onPause();super.onPause();}
     @Override protected void onResume(){super.onResume();if(game!=null)game.onResume();applyFullscreen();}
     @Override protected void onDestroy(){destroyed=true;documentIo.shutdownNow();if(game!=null){game.removeJavascriptInterface("AndroidGrid");game.destroy();game=null;}super.onDestroy();}

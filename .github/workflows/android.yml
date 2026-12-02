@@ -67,6 +67,15 @@ jobs:
           RUSTFLAGS: '-C overflow-checks=yes'
       - name: Rust lint (clippy correctness)
         run: cargo clippy --manifest-path native/rust/Cargo.toml --all-targets -- -D clippy::correctness
+  concurrency-native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: C++ host ThreadSanitizer
+        run: |
+          g++ -std=c++17 -O1 -g -pthread -fsanitize=thread -fno-omit-frame-pointer native/cpp/concurrency_test.cpp -o /tmp/ag-tsan
+          TSAN_OPTIONS=halt_on_error=1 /tmp/ag-tsan
   arm64-assembly:
     runs-on: ubuntu-24.04-arm
     steps:
