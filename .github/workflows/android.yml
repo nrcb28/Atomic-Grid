@@ -2,7 +2,7 @@ name: Atomic Grid Android alpha
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches: [main, master, develop/native-alpha-0.9]
   pull_request:
 permissions:
   contents: read
