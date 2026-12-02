@@ -44,7 +44,7 @@ public final class MainActivity extends Activity {
     private static final int EXPORT=41, IMPORT=42, LIMIT=SaveCodec.LIMIT;
     private static final String ENTRY="file:///android_asset/index.html";
     private static final Set<String> ASSETS=Collections.unmodifiableSet(new java.util.HashSet<>(java.util.Arrays.asList(
-        ENTRY,"file:///android_asset/engine.js","file:///android_asset/performance.js","file:///android_asset/forecast.js","file:///android_asset/forecast-runner.js")));
+        ENTRY,"file:///android_asset/engine.js","file:///android_asset/performance.js","file:///android_asset/forecast.js","file:///android_asset/forecast-runner.js","file:///android_asset/models2d.js")));
     private WebView game;
     private AtomicFile autosave;
     private AtomicFile[] checkpoints;
