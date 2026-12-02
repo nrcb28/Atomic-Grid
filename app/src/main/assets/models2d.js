@@ -7,6 +7,9 @@ const box=(x,y,w,h,d,c)=>polygon(`${x-w},${y-d-h} ${x},${y-h} ${x+w},${y-d-h} ${
 const tree=(x,y)=>line(x,y,x,y-13,'#685645',3)+circle(x,y-15,7,'#3f946b')+circle(x-3,y-18,5,'#80c58c');
 const tank=(x,y,h,c)=>rect(x-9,y-h,18,h,c,3)+'<ellipse cx="'+x+'" cy="'+(y-h)+'" rx="9" ry="4" fill="#d0e0df"/>';
 const panel=(x,y)=>polygon(`${x-12},${y-14} ${x+5},${y-20} ${x+13},${y-9} ${x-4},${y-3}`,'#4e8ac8')+line(x-4,y-17,x+5,y-6,'#a4d3ff',1)+line(x-8,y-9,x+9,y-15,'#a4d3ff',1)+line(x,y-4,x,y,'#b0c7ca',2);
+const windowRow=(x,y,n=3)=>Array.from({length:n},(_,i)=>rect(x+i*7,y,5,4,'#a8d7e3',.5)).join('');
+const roofVent=(x,y)=>box(x,y,5,4,3,'#c7d4da');
+const container=(x,y,c)=>box(x,y,10,7,5,c)+line(x-6,y-8,x-6,y-3,'#70858f',1)+line(x-2,y-6,x-2,y-1,'#70858f',1);
 const models=Object.freeze({
  mine:()=>polygon('-27,-9 -11,-30 5,-32 24,-14 9,-4','#8f795c')+polygon('-17,-10 -6,-22 9,-22 16,-10','#243742')+line(-23,-2,4,8,'#d7ad72',3)+line(-16,-5,11,5,'#d7ad72',3)+box(15,-3,8,7,5,'#dca859'),
  plant:()=>box(-8,1,18,22,10,'#8dc6a5')+tank(17,-4,25,'#739b9d')+line(-17,-33,17,-29,'#c6d6c9',3),
@@ -24,16 +27,29 @@ const models=Object.freeze({
  weather:()=>box(0,1,14,9,7,'#91bdce')+line(0,-16,0,-47,'#d3e2e8',3)+line(-12,-42,12,-42,'#d3e2e8',2)+circle(-12,-42,4,'#e1bc78')+circle(12,-42,4,'#e1bc78')+circle(0,-48,3,'#e1bc78'),
  office:()=>box(0,0,18,38,9,'#a9c5d6')+rect(-14,-31,10,5,'#9adbe7')+rect(-14,-22,10,5,'#9adbe7')+rect(-14,-13,10,5,'#9adbe7')+rect(5,-33,9,5,'#badce6')+rect(5,-23,9,5,'#badce6'),
  park:()=>polygon('-29,-6 0,-21 29,-6 0,10','#6eaf80')+line(-20,-3,20,-7,'#d5bb87',4)+tree(-15,-7)+tree(13,-9)+tree(3,5)+circle(0,-6,4,'#6dc8dc'),
+ terminal:()=>box(-12,-3,19,15,10,'#c5b095')+rect(-21,-16,13,9,'#354f5d',1)+container(15,-7,'#c27d5c')+container(18,3,'#7cabc3')+line(1,-4,1,-45,'#e1bd70',4)+line(1,-45,27,-45,'#e1bd70',4)+line(23,-45,23,-25,'#ddd7c0',1),
+ clinic:()=>box(0,0,23,24,11,'#e0c5c6')+windowRow(-17,-24,3)+windowRow(-17,-16,3)+rect(8,-21,10,10,'#d7e3e3',1)+rect(12,-20,2,8,'#c66f72')+rect(9,-17,8,2,'#c66f72')+roofVent(12,-40),
+ housing:()=>box(-14,0,13,24,8,'#dac3a3')+box(14,-4,13,31,8,'#cbb28e')+windowRow(-24,-21,2)+windowRow(-24,-13,2)+windowRow(4,-30,2)+windowRow(4,-21,2)+windowRow(4,-13,2)+tree(0,3),
+ computing:()=>box(0,0,26,23,12,'#8eafd2')+windowRow(-21,-24,3)+windowRow(-21,-16,3)+roofVent(-12,-42)+roofVent(10,-44)+line(6,-14,22,-22,'#76d6c6',3)+rect(10,-12,8,6,'#a7c7d9',1),
+ waterworks:()=>box(-14,0,14,13,8,'#91c7c9')+tank(11,-7,26,'#7aabb7')+tank(23,1,16,'#95c8cf')+line(-15,-19,10,-16,'#d6e2e0',3)+circle(9,-33,3,'#94d9d3'),
+ workshop:()=>box(0,0,25,18,11,'#c9b29a')+rect(-17,-18,14,12,'#425864',1)+rect(-15,-15,10,2,'#aebbc2')+roofVent(14,-33)+container(22,5,'#aa8d68')+line(-26,0,24,0,'#e5bf7c',2),
  city:()=>box(-15,-1,12,28,7,'#b1c9d8')+box(12,-3,14,40,8,'#90adca')+box(0,5,12,17,7,'#cbb899')+rect(7,-32,7,5,'#d1e5f1')
 });
 function sprite(kind,x,y,options={}){
  if(!Object.hasOwn(models,kind)||!Number.isFinite(x)||!Number.isFinite(y))return '';
- let scale=[1,1.08,1.15][Math.max(0,Math.min(2,(Number.isInteger(options.level)?options.level:1)-1))];
+ let level=Math.max(1,Math.min(3,Number.isInteger(options.level)?options.level:1)),scale=[1,1.04,1.08][level-1];
+ let detail=options.detail!==false,night=options.night===true,modules=Array.isArray(options.modules)?options.modules:[];
+ let base=detail?polygon('-32,0 -1,-16 33,-1 0,17','#324d4e')+polygon('-27,0 0,-13 28,0 0,13','#81978d'):'';
+ let extension=level>=2?box(-24,7,6,6,4,'#a1bcc2'):'';
+ if(level>=3)extension+=box(24,7,6,8,4,'#c6af82')+line(-24,9,24,9,'#e2cb93',1);
+ let attachments=detail?(modules.includes('garden')?tree(-27,4):'')+(modules.includes('office')?box(22,3,7,10,4,'#8fb9d5'):'')+(modules.includes('service')?container(-20,5,'#bdad85'):''):'';
+ let lighting=night&&!options.disabled&&!options.construction?circle(-12,-11,2,'#ffe6a1')+circle(12,-11,2,'#ffe6a1'):'';
+ let decoration=detail&&['factory','plant','depot','lab','office','terminal','computing','workshop','cert'].includes(kind)?roofVent(0,-29):'';
  let status=options.construction?'construction':options.disabled?'paused':options.condition<35?'repair':'active';
- let marker=options.construction?line(-27,-5,26,2,'#f1cb83',3)+rect(-3,-48,6,20,'#e9b65e')+line(-3,-48,20,-48,'#e9b65e',3):options.disabled?rect(-6,-8,12,8,'#c7af86',2):options.condition<35?circle(21,-26,4,'#ef956f'):'';
- return '<g class="building model-2d" data-model="'+kind+'" data-status="'+status+'" pointer-events="none" transform="translate('+x+' '+y+') scale('+scale+')" opacity="'+(options.disabled?.68:1)+'">'+models[kind]()+marker+'</g>';
+ let marker=options.construction?line(-29,-4,27,3,'#f1cb83',3)+line(-20,3,-20,-38,'#dcb16f',3)+line(-20,-38,20,-38,'#dcb16f',3)+line(17,-38,17,-22,'#e6d3a9',1)+line(-20,-28,-10,-20,'#f1cb83',1)+line(-20,-16,-10,-8,'#f1cb83',1):options.disabled?rect(-6,-8,12,8,'#c7af86',2):options.condition<35?circle(21,-26,4,'#ef956f'):'';
+ return '<g class="building model-2d" data-model="'+kind+'" data-status="'+status+'" pointer-events="none" transform="translate('+x+' '+y+') scale('+scale+')" opacity="'+(options.disabled?.68:1)+'">'+base+models[kind]()+decoration+extension+attachments+lighting+marker+'</g>';
 }
-function thumbnail(kind){return '<svg viewBox="-36 -76 72 92" width="48" height="48" aria-hidden="true">'+sprite(kind,0,0)+'</svg>'}
+function thumbnail(kind){return '<svg viewBox="-38 -78 76 98" width="56" height="56" aria-hidden="true">'+sprite(kind,0,0)+'</svg>'}
 function terrain(kind,x,y,variant=0){
  if(!Number.isFinite(x)||!Number.isFinite(y))return '';
  let v=Number.isInteger(variant)?Math.abs(variant)%3:0;

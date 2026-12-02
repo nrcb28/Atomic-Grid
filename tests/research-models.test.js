@@ -2,9 +2,9 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const E=require('../app/src/main/assets/engine.js'),M=require('../app/src/main/assets/models2d.js');
 function unlock(s,key){s.research=1000;assert.equal(E.act(s,{type:'research',key}),null);assert.ok(E.validate(s));}
 test('each installation has its own vector sprite and city is covered',()=>{
- assert.equal(Object.keys(E.C).length,16);assert.equal(M.kinds.length,17);
+ assert.equal(Object.keys(E.C).length,22);assert.equal(M.kinds.length,23);
  const shapes=new Set(Object.keys(E.C).map(k=>M.sprite(k,0,0).replace(/data-model="[^"]+"/,'')));
- assert.equal(shapes.size,16);
+ assert.equal(shapes.size,22);
  for(const k of Object.keys(E.C)){assert.ok(M.sprite(k,1,2).includes('data-model="'+k+'"'));assert.ok(M.thumbnail(k).includes('<svg'));}
  assert.equal(M.sprite('<script>',0,0),'');assert.equal(M.sprite('mine',Infinity,0),'');
 });
