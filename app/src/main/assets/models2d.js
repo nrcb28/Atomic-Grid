@@ -22,6 +22,23 @@ const panel=(x,y)=>polygon(`${x-12},${y-14} ${x+5},${y-20} ${x+13},${y-9} ${x-4}
 const windowRow=(x,y,n=3)=>Array.from({length:n},(_,i)=>rect(x+i*7,y,5,4,'#a8d7e3',.5)).join('');
 const roofVent=(x,y)=>box(x,y,5,4,3,'#c7d4da');
 const container=(x,y,c)=>box(x,y,10,7,5,c)+line(x-6,y-8,x-6,y-3,'#70858f',1)+line(x-2,y-6,x-2,y-1,'#70858f',1);
+function facade(x,y,w,h,d,c,cols=4,floors=2,glass='#9dcbd6'){
+ let out=box(x,y,w,h,d,c),panes='';
+ // One path for all projected windows; compact bounded geometry.
+ const p=(side,u,v)=>[Math.round((x+side*w*u)*10)/10,Math.round((y-d*u-h*v)*10)/10].join(',');
+ for(let side of [-1,1])for(let f=0;f<floors;f++)for(let col=0;col<cols;col++){
+  let u=.08+col*.84/cols,v=.18+f*.70/floors,du=.60/cols,dv=.40/floors;
+  panes+='M'+p(side,u,v)+'L'+p(side,u+du,v)+'L'+p(side,u+du,v+dv)+'L'+p(side,u,v+dv)+'Z';
+ }
+ return out+'<path d="'+panes+'" fill="'+glass+'" stroke="#354c59" stroke-width=".55"/>'+line(x-w*.92,y-d*.92-1,x,y-1,shade(c,1.18),.8)+line(x,y-1,x+w*.92,y-d*.92-1,shade(c,1.18),.8);
+}
+function silo(x,y,h,r,c){return rect(x-r,y-h,2*r,h,shade(c,.82),1)+'<ellipse cx="'+x+'" cy="'+(y-h)+'" rx="'+r+'" ry="'+r*.42+'" fill="'+shade(c,1.15)+'"/>'+line(x-r*.55,y-h+2,x-r*.55,y-2,shade(c,1.25),.8)+line(x-r,y-h*.33,x+r,y-h*.33,shade(c,.6),.7)}
+function crane(x,y){return line(x,y,x,y-40,'#d7b26d',3)+line(x,y-40,x+24,y-40,'#d7b26d',2)+line(x,y-40,x+13,y-48,'#d7b26d',1)+line(x+13,y-48,x+24,y-40,'#d7b26d',1)+line(x+21,y-40,x+21,y-16,'#e1ddc6',1)+rect(x+17,y-16,8,5,'#b58d57',1)}
+function turbine(x,y,h){return line(x,y,x,y-h,'#d3dfe2',2.8)+circle(x,y-h,2.7,'#a9c2ca')+line(x,y-h,x,y-h-12,'#eef4f3',2.4)+line(x,y-h,x+11,y-h+7,'#eef4f3',2.4)+line(x,y-h,x-11,y-h+7,'#eef4f3',2.4)}
+function truck(x,y,c='#dbb184'){return rect(x-9,y-7,12,7,c,1)+rect(x+3,y-6,7,6,'#e6d9bb',1)+rect(x+5,y-5,3,3,'#628b9f')+circle(x-5,y,2,'#263944')+circle(x+6,y,2,'#263944')}
+function lamp(x,y){return line(x,y,x,y-12,'#839ba5',1.2)+line(x,y-12,x+4,y-12,'#839ba5',1.2)+circle(x+4,y-12,1.5,'#e5d6a5')}
+function stairs(x,y){return polygon((x-8)+','+(y-4)+' '+x+','+y+' '+(x+10)+','+(y-5)+' '+(x+2)+','+(y-9),'#a3acaa')+line(x-6,y-3,x+4,y-8,'#d0d6d3',.8)+line(x-3,y-1,x+7,y-6,'#d0d6d3',.8)}
+function roofUnit(x,y){return box(x,y,6,3,3,'#aabdc6')+line(x-3,y-7,x+3,y-7,'#566e7b',.8)+line(x-2,y-5,x+4,y-5,'#566e7b',.8)}
 const models=Object.freeze({
  mine:()=>polygon('-27,-9 -11,-30 5,-32 24,-14 9,-4','#8f795c')+polygon('-17,-10 -6,-22 9,-22 16,-10','#243742')+line(-23,-2,4,8,'#d7ad72',3)+line(-16,-5,11,5,'#d7ad72',3)+box(15,-3,8,7,5,'#dca859'),
  plant:()=>box(-8,1,18,22,10,'#8dc6a5')+tank(17,-4,25,'#739b9d')+line(-17,-33,17,-29,'#c6d6c9',3),
@@ -51,6 +68,28 @@ const models=Object.freeze({
  robotics:()=>box(0,0,24,24,11,'#abaad8')+windowRow(-20,-24,3)+rect(8,-22,13,12,'#5d768f',1)+roofVent(12,-44)+line(-13,-31,-13,-46,'#d9b786',3)+line(-13,-46,-3,-53,'#d9b786',3)+line(-3,-53,7,-46,'#d9b786',3)+circle(-3,-53,3,'#c4d2df'),
  academy:()=>box(-12,0,15,23,9,'#a8bda2')+box(14,-4,12,30,7,'#c4cfad')+windowRow(-23,-24,3)+windowRow(-23,-15,3)+windowRow(5,-30,2)+tree(21,5)+line(8,-43,8,-54,'#c4d2d6',2),
  telecom:()=>box(-10,1,18,19,10,'#8eacc8')+windowRow(-23,-20,3)+roofVent(-13,-37)+line(15,1,15,-58,'#b3c7d4',3)+line(5,-39,25,-39,'#b3c7d4',2)+line(9,-49,21,-49,'#b3c7d4',2)+circle(15,-58,3,'#e5af7a'),
+ quarry:()=>polygon('-31,-4 0,-24 30,-5 3,13','#b5a183')+polygon('-24,-4 0,-17 22,-4 2,8','#776958')+polygon('-16,-4 0,-12 15,-4 0,3','#514c41')+line(-28,3,11,11,'#ddc69b',2)+truck(17,2)+box(-19,-8,6,7,4,'#c7ae83'),
+ assembly:()=>facade(0,0,26,21,12,'#90a6b9',5,1)+polygon('-26,-33 -17,-42 -8,-33 1,-42 10,-33 19,-42 26,-33','#c7d4da')+box(18,3,9,10,5,'#b5bec0')+truck(-22,4),
+ foundry:()=>box(-5,0,22,22,11,'#ad8b75')+silo(20,-8,39,6,'#8e9294')+polygon('-27,-33 -10,-46 10,-39 18,-32','#c5a58e')+rect(-12,-16,14,13,'#3f5055',1)+truck(20,5),
+ materials:()=>facade(-8,0,19,24,10,'#9bbaad',4,2)+box(18,-3,10,16,6,'#c3cabe')+silo(23,2,18,5,'#91a4a8')+stairs(-4,7),
+ solarField:()=>panel(-18,-12)+panel(4,-16)+panel(24,-9)+panel(-12,3)+panel(10,6)+box(27,8,5,6,3,'#b8c2c3'),
+ windField:()=>turbine(-19,-5,37)+turbine(17,-4,43)+turbine(0,9,51)+box(23,7,5,6,3,'#a4bdc9'),
+ substation:()=>box(-18,-3,10,13,6,'#a3b7b0')+box(12,2,13,12,7,'#929e9d')+line(-25,7,27,7,'#c8d1c9',1)+line(-7,-8,-7,-30,'#a7babd',2)+line(20,-7,20,-28,'#a7babd',2)+line(-7,-30,20,-28,'#a7babd',1)+circle(-7,-30,3,'#d3d8d1')+circle(20,-28,3,'#d3d8d1'),
+ energyControl:()=>facade(-8,0,20,26,11,'#8ab5c4',4,3)+facade(16,-4,9,38,5,'#a6c2ce',2,3)+roofUnit(-10,-47)+stairs(-1,6),
+ warehouse:()=>facade(0,0,28,15,12,'#c1af95',5,1)+rect(-19,-13,15,12,'#354d58',1)+rect(8,-16,13,10,'#465b63',1)+container(23,6,'#b48160')+truck(-23,7),
+ railYard:()=>line(-32,-7,28,14,'#5d6668',5)+line(-32,-7,28,14,'#c5c6b6',1)+container(-5,7,'#969ab8')+container(15,13,'#b8a7c3')+facade(-8,-9,17,14,9,'#a8aeb9',3,1)+crane(6,-6),
+ truckHub:()=>polygon('-34,0 0,-16 34,0 0,17','#596a71')+line(-29,0,0,14,'#e1cfa0',1)+facade(-11,-7,17,13,8,'#cfbda3',3,1)+truck(-17,5,'#b0a7c2')+truck(9,8,'#c98565')+lamp(28,1),
+ customs:()=>facade(0,-2,24,22,11,'#91b1c8',5,2)+box(-23,4,6,8,4,'#c7c8bb')+line(-17,4,-3,10,'#e5b775',2)+truck(16,6)+stairs(0,7),
+ heliport:()=>polygon('-31,-2 0,-18 31,-2 0,14','#63747c')+polygon('-23,-2 0,-13 23,-2 0,9','#87979b')+line(-7,-5,-7,2,'#e6e5d6',2)+line(7,-5,7,2,'#e6e5d6',2)+line(-7,-1,7,-1,'#e6e5d6',2)+facade(-19,-6,9,15,5,'#b3c4ca',2,1)+polygon('2,-12 19,-17 23,-12 10,-8','#e3e5e0')+line(11,-15,11,-22,'#647b87',1)+line(-2,-22,24,-22,'#dce4e4',2),
+ innovation:()=>facade(-14,0,14,29,8,'#a5b1d6',3,3)+facade(14,-4,13,38,8,'#bec9e2',3,4)+box(0,4,10,12,5,'#b7d1d6')+roofUnit(14,-57)+tree(-26,6),
+ electronics:()=>facade(0,0,25,24,11,'#93b7b2',5,2)+roofUnit(-12,-43)+roofUnit(12,-44)+line(-16,-32,-5,-35,'#c3dad5',2)+box(24,5,6,8,3,'#97aeb6'),
+ headquarters:()=>facade(-7,1,18,42,10,'#9fb6cf',4,5)+facade(19,-4,10,28,6,'#c4cbd2',2,3)+box(-2,6,13,9,7,'#aabdc8')+tree(-26,4)+stairs(0,9),
+ library:()=>facade(0,0,24,24,11,'#bfb1c5',4,3)+polygon('-24,-35 0,-51 24,-35 0,-24','#d8cbd3')+rect(-3,-13,8,12,'#6e8998',1)+stairs(0,8)+tree(26,3),
+ hospital:()=>facade(-13,0,17,31,9,'#d7c6c2',4,4)+facade(13,-6,15,42,9,'#e2d4d0',3,5)+box(3,6,13,12,7,'#b1cdd4')+rect(9,-41,10,10,'#ebe6dd',1)+rect(13,-40,2,8,'#c46c68')+rect(10,-37,8,2,'#c46c68')+truck(25,7,'#e4ded1'),
+ apartments:()=>facade(-15,0,13,39,8,'#d2b795',3,4)+facade(14,-4,13,49,8,'#bfa58e',3,5)+tree(-26,5)+tree(24,5)+stairs(0,7),
+ marketHall:()=>box(0,0,27,15,11,'#cbaa86')+polygon('-27,-26 -18,-38 18,-38 27,-26 0,-15','#d7b58d')+rect(-22,-12,44,5,'#a66e54')+rect(-20,-7,9,8,'#5d7b7f')+rect(12,-7,9,8,'#5d7b7f')+truck(25,7)+stairs(0,8),
+ civic:()=>facade(0,0,25,25,12,'#b6bfc1',5,2)+polygon('-23,-37 0,-50 23,-37 0,-25','#d3d5d0')+line(0,-50,0,-64,'#c5d3d8',1.5)+polygon('0,-64 13,-60 0,-55','#7297b8')+stairs(0,8)+tree(-26,6)+tree(26,6),
+ sports:()=>polygon('-32,0 0,-17 32,0 0,17','#638e67')+polygon('-23,0 0,-12 23,0 0,12','#84aa73')+line(-22,0,22,0,'#e0e5c7',.8)+circle(0,0,4,'#b3caa1')+box(-19,-4,9,7,5,'#c1b7a3')+box(19,-4,9,7,5,'#c1b7a3')+lamp(-30,4)+lamp(28,5),
  city:()=>box(-15,-1,12,28,7,'#b1c9d8')+box(12,-3,14,40,8,'#90adca')+box(0,5,12,17,7,'#cbb899')+rect(7,-32,7,5,'#d1e5f1')
 });
 const detailModels=Object.freeze({
@@ -84,12 +123,65 @@ const detailModels=Object.freeze({
  telecom:()=>windowRow(-22,-10,3)+line(10,-12,20,-12,'#94dfd2',2)+circle(15,-58,1.5,'#f1cb91'),
  city:()=>windowRow(-24,-28,2)+windowRow(-24,-17,2)+windowRow(2,-40,3)+windowRow(2,-30,3)+windowRow(2,-20,3)+tree(-28,3)
 });
+const refinements18=Object.freeze({
+mine:()=>truck(23,6,'#cda765')+line(-27,-2,-8,7,'#403e39',1.2)+line(-24,-5,-5,4,'#403e39',1.2)+polygon('-25,4 -20,0 -14,4 -18,7','#c2ad8d'),
+plant:()=>silo(24,-2,20,5,'#a8b8b2')+roofUnit(-13,-39)+stairs(-7,8),
+cert:()=>facade(-9,-1,12,18,6,'#b1a6d8',2,2)+stairs(4,8)+lamp(27,3),
+factory:()=>roofUnit(-14,-38)+truck(-24,7)+container(24,6,'#a0a9be'),
+depot:()=>truck(-20,6)+container(21,8,'#b98c65')+lamp(28,0),
+reactor:()=>box(-23,6,6,5,4,'#b3d0ca')+lamp(27,2)+stairs(1,8),
+waste:()=>box(22,4,7,6,3,'#b1a28e')+line(-24,7,24,7,'#d2c49f',1.5)+lamp(-29,4),
+lab:()=>facade(-10,-1,13,20,7,'#a9a9d8',3,2)+stairs(4,8)+tree(27,3),
+solar:()=>panel(-23,3)+roofUnit(27,0)+line(-28,9,26,10,'#b8c9cd',1),
+wind:()=>box(-21,5,6,5,4,'#bac9cc')+lamp(25,5)+line(-24,8,24,8,'#b8c6c9',1),
+battery:()=>box(0,6,7,5,4,'#a2b8a6')+line(-26,9,27,9,'#c7d4bd',1)+lamp(26,4),
+recycle:()=>truck(-22,8,'#8eaa8e')+container(24,9,'#b1a482')+lamp(-29,4),
+campus:()=>facade(-14,0,13,22,7,'#a99bd7',3,3)+stairs(2,8)+tree(27,7),
+weather:()=>box(13,6,6,5,3,'#afc9d0')+line(22,3,22,-18,'#b9ced4',1.5)+circle(22,-18,3,'#d6e0df'),
+office:()=>facade(0,0,18,38,9,'#a9c5d6',3,5)+stairs(0,7)+tree(-25,5),
+park:()=>lamp(-25,3)+lamp(25,4)+rect(8,7,9,2,'#d1bc94',1)+tree(-3,-4),
+terminal:()=>crane(-8,-4)+truck(-25,8,'#d5af75')+container(25,11,'#c19c78'),
+clinic:()=>facade(-9,0,15,24,8,'#e0c5c6',3,3)+stairs(2,8)+lamp(27,4),
+housing:()=>facade(-14,0,13,24,8,'#dac3a3',3,3)+stairs(5,8)+tree(27,5),
+computing:()=>facade(-10,0,15,23,9,'#8eafd2',3,2)+roofUnit(11,-45)+stairs(0,7),
+waterworks:()=>silo(-22,5,16,5,'#95bcc6')+line(-27,8,25,8,'#c4d7da',1)+lamp(29,3),
+workshop:()=>truck(-18,8,'#bba181')+roofUnit(14,-34)+lamp(27,5),
+port:()=>container(-22,4,'#a4a6b9')+crane(8,-2)+truck(22,11,'#cbb794'),
+airport:()=>lamp(-28,6)+lamp(28,5)+line(-30,5,30,11,'#d7ddd7',1)+box(-21,3,6,6,3,'#b1c5cd'),
+mall:()=>facade(-12,1,14,17,8,'#d6b895',3,2)+stairs(0,9)+lamp(27,6),
+robotics:()=>facade(-10,0,14,24,8,'#abaad8',3,3)+roofUnit(12,-44)+stairs(4,8),
+academy:()=>facade(-12,0,15,23,9,'#a8bda2',3,3)+stairs(0,8)+lamp(27,4),
+telecom:()=>facade(-10,1,18,19,10,'#8eacc8',4,2)+roofUnit(-13,-37)+lamp(26,5),
+city:()=>facade(-15,-1,12,28,7,'#b1c9d8',3,4)+facade(12,-3,14,40,8,'#90adca',3,5)+tree(27,7)+lamp(-27,6),
+quarry:()=>polygon('-30,4 -25,0 -20,4 -23,8','#cbb595')+line(-14,-2,6,6,'#d2b991',1)+truck(-18,7,'#bb945f'),
+assembly:()=>roofUnit(-11,-41)+roofUnit(12,-41)+container(24,10,'#8cabb7')+line(-27,8,27,8,'#d4cbae',1),
+foundry:()=>silo(-21,-5,27,5,'#9c9b95')+roofUnit(4,-42)+lamp(28,4),
+materials:()=>roofUnit(-11,-44)+container(23,7,'#9fbaad')+lamp(-27,3),
+solarField:()=>line(-29,11,30,11,'#bac8c5',1)+box(-29,4,4,5,3,'#a0adb0')+lamp(29,3),
+windField:()=>line(-28,11,29,11,'#b7c8cd',1)+stairs(-1,9)+lamp(-29,4),
+substation:()=>line(-27,7,-27,-7,'#b9c9c4',1)+line(28,7,28,-7,'#b9c9c4',1)+line(-27,-7,28,-7,'#b9c9c4',.8)+lamp(28,5),
+energyControl:()=>roofUnit(16,-52)+tree(-29,5)+lamp(27,3),
+warehouse:()=>container(-27,4,'#c5a175')+roofUnit(-12,-34)+lamp(29,4),
+railYard:()=>line(-31,-3,26,18,'#c5c6b6',1)+truck(-23,5)+lamp(29,7),
+truckHub:()=>line(-3,6,9,0,'#e1cfa0',1)+line(12,11,24,5,'#e1cfa0',1)+roofUnit(-10,-30),
+customs:()=>line(-24,10,25,10,'#d8c7a6',1)+roofUnit(-12,-41)+lamp(28,5),
+heliport:()=>circle(-28,0,1.5,'#e9d9a1')+circle(28,0,1.5,'#e9d9a1')+roofUnit(-19,-29),
+innovation:()=>tree(27,6)+lamp(-29,4)+stairs(0,9),
+electronics:()=>roofUnit(0,-46)+stairs(0,7)+lamp(29,3),
+headquarters:()=>roofUnit(-7,-62)+tree(28,6)+lamp(-27,6),
+library:()=>rect(-23,5,8,2,'#b9a489',1)+lamp(27,6)+tree(-27,6),
+hospital:()=>roofUnit(-13,-53)+roofUnit(13,-62)+lamp(-29,6),
+apartments:()=>rect(-20,7,8,2,'#b9a489',1)+lamp(0,7)+roofUnit(14,-70),
+marketHall:()=>rect(-23,-4,10,4,'#e4c78c',1)+rect(13,-4,10,4,'#a4c4a0',1)+lamp(-29,5),
+civic:()=>roofUnit(-12,-44)+rect(-15,8,8,2,'#c5b394',1)+lamp(28,6),
+sports:()=>line(-23,0,0,-12,'#d5dec1',.8)+line(0,-12,23,0,'#d5dec1',.8)+rect(-4,10,8,2,'#c2af90',1)
+});
 const artCache=new Map();
 function artwork(kind,detail){
  if(!Object.hasOwn(models,kind))return '';
  detail=detail===true;
  let key=kind+':'+Number(detail);
- if(!artCache.has(key))artCache.set(key,models[kind]()+(detail?detailModels[kind]():''));
+ if(!artCache.has(key))artCache.set(key,models[kind]()+(detail?(detailModels[kind]?.()||'')+refinements18[kind]():''));
  return artCache.get(key);
 }
 function materialTexture(kind){
@@ -131,7 +223,8 @@ function sprite(kind,x,y,options={}){
  let marker=options.construction?line(-29,-4,27,3,'#f1cb83',3)+line(-20,3,-20,-38,'#dcb16f',3)+line(-20,-38,20,-38,'#dcb16f',3)+line(17,-38,17,-22,'#e6d3a9',1)+line(-20,-28,-10,-20,'#f1cb83',1)+line(-20,-16,-10,-8,'#f1cb83',1):options.condition<20?circle(21,-26,5,'#da5852')+line(18,-29,24,-23,'#ffe3bd',1):options.disabled?rect(-6,-8,12,8,'#c7af86',2):options.condition<35?circle(21,-26,4,'#ef956f'):'';
  return '<g class="building model-2d" data-model="'+kind+'" data-status="'+status+'" pointer-events="none" transform="translate('+x+' '+y+') scale('+scale+')" opacity="'+(options.disabled?.68:1)+'">'+shadow+base+artwork(kind,detail)+decoration+extension+attachments+lighting+(detail?materialTexture(kind):'')+(detail&&options.animate===true&&!options.disabled&&!options.construction&&!(options.condition<20)?machinery(kind):kind==='wind'?rotor(false):'')+marker+'</g>';
 }
-function thumbnail(kind){return '<svg viewBox="-38 -78 76 98" width="56" height="56" aria-hidden="true">'+sprite(kind,0,0)+'</svg>'}
+function thumbnail(kind){return '<svg viewBox="-42 -84 84 108" width="64" height="64" aria-hidden="true">'+sprite(kind,0,0,{detail:false})+'</svg>'}
+function preview(kind,options={}){return '<svg viewBox="-46 -92 92 116" width="100%" height="240" role="img" aria-label="Modelo de instalación">'+sprite(kind,0,0,options)+'</svg>'}
 function terrain(kind,x,y,variant=0){
  if(!Number.isFinite(x)||!Number.isFinite(y))return '';
  let v=Number.isInteger(variant)?Math.abs(variant)%3:0;
@@ -157,6 +250,6 @@ function routePosition(track,depart,arrival,day){
  let index=Math.min(track.length-2,Math.floor(progress));
  return {a:track[index],b:track[index+1],fraction:progress-index};
 }
-const api={sprite,thumbnail,artwork,materialTexture,lightShadow,machinery,terrain,vehicle,weatherOverlay,routePosition,kinds:Object.freeze(Object.keys(models))};
+const api={sprite,thumbnail,preview,artwork,materialTexture,lightShadow,machinery,terrain,vehicle,weatherOverlay,routePosition,kinds:Object.freeze(Object.keys(models))};
 if(typeof module!=='undefined')module.exports=api;else root.GridModels2D=api;
 })(globalThis);

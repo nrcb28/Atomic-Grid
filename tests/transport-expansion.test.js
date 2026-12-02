@@ -33,5 +33,5 @@ test('weather overlays are bounded deterministic and disabled in eco mode',()=>{
  assert.equal(M.weatherOverlay('Despejado',1), '');assert.equal(M.weatherOverlay('Lluvia',1,false),'');
  assert.equal(M.weatherOverlay('Tormenta',1),M.weatherOverlay('Tormenta',1));
  assert.equal((M.weatherOverlay('Tormenta',1).match(/<path/g)||[]).length,36);
- assert.equal(M.kinds.length,29);
+ assert.equal(M.kinds.length,51);
 });

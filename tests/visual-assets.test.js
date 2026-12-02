@@ -1,8 +1,8 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const E=require('../app/src/main/assets/engine.js'),M=require('../app/src/main/assets/models2d.js');
 test('every model has its own detailed art and bounded eco variant',()=>{
- for(const kind of M.kinds){let low=M.artwork(kind,false),high=M.artwork(kind,true);assert.ok(high.startsWith(low));assert.ok(high.length>low.length);assert.ok(high.length<15000);assert.equal(M.artwork(kind,true),high);assert.ok(!/NaN|undefined|<script/.test(high));}
- assert.equal(M.kinds.length,29);
+ for(const kind of M.kinds){let low=M.artwork(kind,false),high=M.artwork(kind,true);assert.ok(high.startsWith(low));assert.ok(high.length>low.length);assert.ok(high.length<24000);assert.equal(M.artwork(kind,true),high);assert.ok(!/NaN|undefined|<script/.test(high));}
+ assert.equal(M.kinds.length,51);
  assert.notEqual(M.vehicle('sea'),M.vehicle('air'));
 });
 test('new facilities and research work in saved games',()=>{

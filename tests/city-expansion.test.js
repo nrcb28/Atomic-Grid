@@ -26,5 +26,5 @@ test('render variants change geometry and preserve state markers',()=>{
  assert.notEqual(M.sprite('clinic',0,0),M.sprite('clinic',0,0,{night:true}));
  assert.notEqual(M.sprite('workshop',0,0,{modules:['garden']}),M.sprite('workshop',0,0));
  assert.ok(M.sprite('computing',0,0,{construction:true}).includes('data-status="construction"'));
- assert.equal(M.kinds.length,29);
+ assert.equal(M.kinds.length,51);
 });
