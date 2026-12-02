@@ -33,3 +33,5 @@ test('expanded catalog groups and night mode render',()=>{let m=mount();m.run("c
 test('new freight mode selectors and airport catalog are rendered',()=>{let m=mount();m.run("tab='company';render()");assert.ok(m.el('content').innerHTML.includes('tradeTransport'));assert.ok(m.el('content').innerHTML.includes('Marítimo'));m.run("catalogGroup='logistics';tab='map';render()");assert.ok(m.el('content').innerHTML.includes('Aeropuerto de carga'));assert.ok(m.el('content').innerHTML.includes('Puerto comercial'));});
 
 test('asset registry and map condition layer render',()=>{let m=mount();m.run("act({type:'build',kind:'mine',tile:22});tab='company';render()");assert.ok(m.el('content').innerHTML.includes('Registro de activos'));assert.ok(m.el('content').innerHTML.includes('Localizar'));m.run("tab='map';mapStatus=true;render()");assert.ok(m.el('content').innerHTML.includes('100%'));});
+
+test('advanced group and scenario editor panels render',()=>{let m=mount();m.run("tab='company';render()");assert.ok(m.el('content').innerHTML.includes('Constituir grupo'));m.run("tab='settings';render()");assert.ok(m.el('content').innerHTML.includes('Editor de escenarios'));});

@@ -143,12 +143,14 @@ public final class MainActivity extends Activity {
     }
     public final class GridBridge {
         @JavascriptInterface public String deviceDiagnostics(){return diagnostics();}
-        @JavascriptInterface public boolean openSector(String raw){
+        @JavascriptInterface public boolean openSector2D(String raw){return NATIVE_MATH&&openSectorMode(raw,true);}
+        @JavascriptInterface public boolean openSector(String raw){return openSectorMode(raw,false);}
+        private boolean openSectorMode(String raw,boolean flat){
             try { new SectorScene(raw); } catch(IllegalArgumentException ex) { return false; }
             ActivityManager am=getSystemService(ActivityManager.class);
             if(am==null||am.getDeviceConfigurationInfo().reqGlEsVersion<0x20000)return false;
             runOnUiThread(()->{
-                try { startActivity(new Intent(MainActivity.this,SectorActivity.class).putExtra("scene",raw)); }
+                try { startActivity(new Intent(MainActivity.this,SectorActivity.class).putExtra("scene",raw).putExtra("flat",flat)); }
                 catch(RuntimeException ex){message("Visor nativo no disponible");}
             });
             return true;

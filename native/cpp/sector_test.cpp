@@ -10,6 +10,11 @@ int main(){
     std::string full;for(int i=0;i<100;i++)full+="347";auto filled=mesh(full);assert(filled.size()==7200);
     for(const auto& v:filled){assert(std::isfinite(v.x)&&std::isfinite(v.y)&&std::isfinite(v.z));assert(v.r>=0&&v.r<=1&&v.g>=0&&v.g<=1&&v.b>=0&&v.b<=1);}
     for(auto raw:{std::string(""),std::string(300,'9')}){bool rejected=false;try{mesh(raw);}catch(const std::invalid_argument&){rejected=true;}assert(rejected);}
+    auto flat=mesh2d(full);assert(flat.size()==2400);
+    assert(mesh2d(blank).size()==600);
+    for(const auto& v:flat){assert(std::isfinite(v.x)&&std::isfinite(v.y)&&v.z==0.f);}
+    for(float aspect:{.5f,1.f,2.f})for(float distance:{7.f,15.f,30.f}){auto projection=camera2d(distance,aspect);for(float v:projection)assert(std::isfinite(v));}
+    bool rejected=false;try{mesh2d(std::string(300,'9'));}catch(const std::invalid_argument&){rejected=true;}assert(rejected);
     const Mat identity={1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
     const Mat a={1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16};
     assert(multiply(a,identity)==a);

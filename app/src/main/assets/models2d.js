@@ -81,11 +81,30 @@ function artwork(kind,detail){
  if(!artCache.has(key))artCache.set(key,models[kind]()+(detail?detailModels[kind]():''));
  return artCache.get(key);
 }
+function materialTexture(kind){
+ const glass=['city','office','computing','telecom','clinic','mall','academy','cert','lab','campus'].includes(kind);
+ const metal=['mine','factory','depot','terminal','port','airport','workshop','battery','robotics','plant','waterworks','recycle','waste','solar','wind','weather'].includes(kind);
+ let out='';
+ // Decorative marks on the foreground platform; no external textures.
+ if(glass){for(let i=0;i<4;i++)out+=line(-20+i*9,8-i*.8,-15+i*9,5-i*.8,'#b4d8e1',.8)}
+ else if(metal){for(let i=0;i<6;i++)out+=line(-23+i*8,6,-20+i*8,8,'#c0c6c3',.75)}
+ else{for(let i=0;i<8;i++)out+=circle(-24+i*7,6+(i%3)*1.5,.7,'#c2bbab')}
+ return '<g data-material="'+(glass?'glass':metal?'metal':'concrete')+'" opacity=".65">'+out+'</g>';
+}
+function machinery(kind){
+ if(kind==='wind')return '<g><circle cx="0" cy="-45" r="5" fill="#9db6c6"/>'+line(0,-45,0,-65,'#edf6f7',3)+line(0,-45,18,-34,'#edf6f7',3)+line(0,-45,-18,-34,'#edf6f7',3)+'<animateTransform attributeName="transform" type="rotate" from="0 0 -45" to="360 0 -45" dur="3s" repeatCount="indefinite"/></g>';
+ if(['terminal','port','mine','factory','workshop','robotics'].includes(kind))return '<g>'+rect(-4,-6,9,5,'#e1bd70',1)+'<animateTransform attributeName="transform" type="translate" values="-12 0;12 0;-12 0" dur="3s" repeatCount="indefinite"/></g>';
+ return '';
+}
+function lightShadow(night,phase,level){
+ let p=Number.isInteger(phase)?((phase%4)+4)%4:0,dx=night?3:[-12,-5,9,16][p],dy=night?4:[10,5,6,12][p];
+ return '<ellipse cx="'+dx+'" cy="'+dy+'" rx="'+(22+level*4+(night?0:p*2))+'" ry="9" fill="#15262e" opacity="'+(night?.17:.32)+'"/>';
+}
 function sprite(kind,x,y,options={}){
  if(!Object.hasOwn(models,kind)||!Number.isFinite(x)||!Number.isFinite(y))return '';
  let level=Math.max(1,Math.min(3,Number.isInteger(options.level)?options.level:1)),scale=[1,1.04,1.08][level-1];
  let detail=options.detail!==false,night=options.night===true,modules=Array.isArray(options.modules)?options.modules:[];
- let shadow=detail?'<ellipse cx="9" cy="8" rx="29" ry="10" fill="#15262e" opacity=".25"/>':'';
+ let shadow=detail?lightShadow(night,options.phase,level):'';
  let base=detail?polygon('-32,0 -1,-16 33,-1 0,17','#324d4e')+polygon('-27,0 0,-13 28,0 0,13','#81978d'):'';
  let extension=level>=2?box(-24,7,6,6,4,'#a1bcc2'):'';
  if(level>=3)extension+=box(24,7,6,8,4,'#c6af82')+line(-24,9,24,9,'#e2cb93',1);
@@ -94,7 +113,7 @@ function sprite(kind,x,y,options={}){
  let decoration=detail&&['factory','plant','depot','lab','office','terminal','computing','workshop','cert'].includes(kind)?roofVent(0,-29):'';
  let status=options.construction?'construction':options.condition<20?'critical':options.disabled?'paused':options.condition<35?'repair':'active';
  let marker=options.construction?line(-29,-4,27,3,'#f1cb83',3)+line(-20,3,-20,-38,'#dcb16f',3)+line(-20,-38,20,-38,'#dcb16f',3)+line(17,-38,17,-22,'#e6d3a9',1)+line(-20,-28,-10,-20,'#f1cb83',1)+line(-20,-16,-10,-8,'#f1cb83',1):options.condition<20?circle(21,-26,5,'#da5852')+line(18,-29,24,-23,'#ffe3bd',1):options.disabled?rect(-6,-8,12,8,'#c7af86',2):options.condition<35?circle(21,-26,4,'#ef956f'):'';
- return '<g class="building model-2d" data-model="'+kind+'" data-status="'+status+'" pointer-events="none" transform="translate('+x+' '+y+') scale('+scale+')" opacity="'+(options.disabled?.68:1)+'">'+shadow+base+artwork(kind,detail)+decoration+extension+attachments+lighting+marker+'</g>';
+ return '<g class="building model-2d" data-model="'+kind+'" data-status="'+status+'" pointer-events="none" transform="translate('+x+' '+y+') scale('+scale+')" opacity="'+(options.disabled?.68:1)+'">'+shadow+base+artwork(kind,detail)+decoration+extension+attachments+lighting+(detail?materialTexture(kind):'')+(detail&&options.animate===true&&!options.disabled&&!options.construction&&!(options.condition<20)?machinery(kind):'')+marker+'</g>';
 }
 function thumbnail(kind){return '<svg viewBox="-38 -78 76 98" width="56" height="56" aria-hidden="true">'+sprite(kind,0,0)+'</svg>'}
 function terrain(kind,x,y,variant=0){
@@ -122,6 +141,6 @@ function routePosition(track,depart,arrival,day){
  let index=Math.min(track.length-2,Math.floor(progress));
  return {a:track[index],b:track[index+1],fraction:progress-index};
 }
-const api={sprite,thumbnail,artwork,terrain,vehicle,weatherOverlay,routePosition,kinds:Object.freeze(Object.keys(models))};
+const api={sprite,thumbnail,artwork,materialTexture,lightShadow,machinery,terrain,vehicle,weatherOverlay,routePosition,kinds:Object.freeze(Object.keys(models))};
 if(typeof module!=='undefined')module.exports=api;else root.GridModels2D=api;
 })(globalThis);

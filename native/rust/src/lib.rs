@@ -38,3 +38,5 @@ mod abi_tests {
 }
 
 pub mod industry;
+
+pub mod ecs;

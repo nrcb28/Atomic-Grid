@@ -21,7 +21,7 @@ GLuint program(){
     if(!ok){if(p)glDeleteProgram(p);return 0;}return p;
 }
 }
-extern "C" JNIEXPORT jintArray JNICALL Java_com_atomicgrid_game_NativeSector_initialize(JNIEnv* env,jclass,jstring raw){
+extern "C" JNIEXPORT jintArray JNICALL Java_com_atomicgrid_game_NativeSector_initialize(JNIEnv* env,jclass,jstring raw,jboolean flat){
     if(!raw||env->GetStringLength(raw)!=300)return nullptr;
     std::array<jchar,300> chars{};env->GetStringRegion(raw,0,300,chars.data());
     if(env->ExceptionCheck())return nullptr;
@@ -29,14 +29,14 @@ extern "C" JNIEXPORT jintArray JNICALL Java_com_atomicgrid_game_NativeSector_ini
     for(std::size_t i=0;i<ascii.size();i++){if(chars[i]<'0'||chars[i]>'7')return nullptr;ascii[i]=static_cast<char>(chars[i]);}
     GLuint p=0,b=0;
     try{
-        const auto data=ag::sector::mesh({ascii.data(),ascii.size()});
+        const auto data=flat?ag::sector::mesh2d({ascii.data(),ascii.size()}):ag::sector::mesh({ascii.data(),ascii.size()});
         p=program();if(!p)return nullptr;
         const GLint pos=glGetAttribLocation(p,"p"),col=glGetAttribLocation(p,"c"),mvp=glGetUniformLocation(p,"m");
         if(pos<0||col<0||mvp<0)throw std::runtime_error("Shader attributes");
         glGenBuffers(1,&b);if(!b)throw std::runtime_error("Buffer allocation");
         glBindBuffer(GL_ARRAY_BUFFER,b);
         glBufferData(GL_ARRAY_BUFFER,static_cast<GLsizeiptr>(data.size()*sizeof(ag::sector::Vertex)),data.data(),GL_STATIC_DRAW);
-        glEnable(GL_DEPTH_TEST);glClearColor(.055f,.10f,.14f,1.f);
+        if(flat)glDisable(GL_DEPTH_TEST);else glEnable(GL_DEPTH_TEST);glClearColor(.055f,.10f,.14f,1.f);
         if(glGetError()!=GL_NO_ERROR)throw std::runtime_error("GL error");
         const jint values[]={static_cast<jint>(p),static_cast<jint>(b),pos,col,mvp,static_cast<jint>(data.size())};
         jintArray out=env->NewIntArray(6);
@@ -46,12 +46,12 @@ extern "C" JNIEXPORT jintArray JNICALL Java_com_atomicgrid_game_NativeSector_ini
         return out;
     }catch(...){if(b)glDeleteBuffers(1,&b);if(p)glDeleteProgram(p);return nullptr;}
 }
-extern "C" JNIEXPORT jboolean JNICALL Java_com_atomicgrid_game_NativeSector_draw(JNIEnv* env,jclass,jintArray state,jfloat angle,jfloat distance,jfloat aspect){
+extern "C" JNIEXPORT jboolean JNICALL Java_com_atomicgrid_game_NativeSector_draw(JNIEnv* env,jclass,jintArray state,jfloat angle,jfloat distance,jfloat aspect,jboolean flat){
     if(!state||env->GetArrayLength(state)!=6)return JNI_FALSE;
     jint a[6]{};env->GetIntArrayRegion(state,0,6,a);if(env->ExceptionCheck())return JNI_FALSE;
     if(a[2]<0||a[3]<0||a[4]<0||a[5]<=0||a[5]%3!=0||a[5]>static_cast<jint>(ag::sector::max_vertices))return JNI_FALSE;
     try{
-        const auto mat=ag::sector::camera(angle,distance,aspect);
+        const auto mat=flat?ag::sector::camera2d(distance,aspect):ag::sector::camera(angle,distance,aspect);
         if(!glIsProgram(static_cast<GLuint>(a[0]))||!glIsBuffer(static_cast<GLuint>(a[1])))return JNI_FALSE;
         glBindBuffer(GL_ARRAY_BUFFER,static_cast<GLuint>(a[1]));
         GLint bytes=0;glGetBufferParameteriv(GL_ARRAY_BUFFER,GL_BUFFER_SIZE,&bytes);

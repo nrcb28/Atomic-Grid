@@ -37,6 +37,36 @@ inline std::vector<Vertex> mesh(std::string_view raw){
     }
     return out;
 }
+inline std::vector<Vertex> mesh2d(std::string_view raw){
+    // Reuse the protocol validator, then construct painter-ordered flat triangles.
+    if(raw.size()!=tiles*3)throw std::invalid_argument("Invalid sector size");
+    for(std::size_t i=0;i<tiles;i++)if(raw[i*3]<'0'||raw[i*3]>'3'||raw[i*3+1]<'0'||raw[i*3+1]>'4'||raw[i*3+2]<'0'||raw[i*3+2]>'7')throw std::invalid_argument("Invalid sector cell");
+    std::vector<Vertex> out;out.reserve(tiles*24);
+    using Point=std::array<float,2>;
+    auto quad=[&](Point a,Point b,Point c,Point d,const RGB& rgb,float light){
+       const Point points[]={a,b,c,a,c,d};
+       for(auto p:points)out.push_back({p[0],p[1],0.f,rgb[0]*light,rgb[1]*light,rgb[2]*light});
+    };
+    for(int pass=0;pass<2;pass++)for(int row=0;row<19;row++)for(int x=0;x<10;x++){
+       int y=row-x;if(y<0||y>=10)continue;int i=(y*10+x)*3;
+       float a=(x-y)*.5f,b=(9-x-y)*.25f;
+       const auto t=raw[i]-'0',h=raw[i+1]-'0',p=raw[i+2]-'0';
+       if(pass==0)quad({a-.49f,b},{a,b+.245f},{a+.49f,b},{a,b-.245f},terrain[t],1.f);
+       else if(h){
+          float z=h*.19f;
+          quad({a-.24f,b+.05f},{a,b-.08f},{a,b-.08f+z},{a-.24f,b+.05f+z},palette[p],.64f);
+          quad({a,b-.08f},{a+.24f,b+.05f},{a+.24f,b+.05f+z},{a,b-.08f+z},palette[p],.83f);
+          quad({a-.24f,b+.05f+z},{a,b+.18f+z},{a+.24f,b+.05f+z},{a,b-.08f+z},palette[p],1.f);
+       }
+    }
+    return out;
+}
+inline Mat camera2d(float distance,float aspect){
+    if(!std::isfinite(distance)||distance<7.f||distance>30.f||!std::isfinite(aspect)||aspect<1.f/16384.f||aspect>16384.f)throw std::invalid_argument("Invalid 2D view");
+    float halfW=5.5f*distance/15.f,halfH=3.6f*distance/15.f;
+    if(halfW/halfH<aspect)halfW=halfH*aspect;else halfH=halfW/aspect;
+    return {1/halfW,0,0,0,0,1/halfH,0,0,0,0,1,0,0,-.25f/halfH,0,1};
+}
 inline Mat scalar_mul(const Mat& a,const Mat& b){
     Mat c{};
     for(int j=0;j<4;j++)for(int i=0;i<4;i++)for(int k=0;k<4;k++)c[j*4+i]+=a[k*4+i]*b[j*4+k];
