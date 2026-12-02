@@ -25,6 +25,8 @@ jobs:
           cargo build --release --manifest-path native/rust/Cargo.toml
           g++ -std=c++17 -Wall -Wextra -Werror native/cpp/rust_parity.cpp native/rust/target/release/libatomic_grid_math.a -ldl -lpthread -lm -o /tmp/rust_parity
           /tmp/rust_parity
+          g++ -std=c++17 -Wall -Wextra -Werror native/cpp/industry_test.cpp native/rust/target/release/libatomic_grid_math.a -ldl -lpthread -lm -o /tmp/industry_test
+          /tmp/industry_test
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

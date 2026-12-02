@@ -36,3 +36,5 @@ mod abi_tests {
         assert_eq!(ag_rust_material(1.,1.,1.,0.).ok,0);
     }
 }
+
+pub mod industry;

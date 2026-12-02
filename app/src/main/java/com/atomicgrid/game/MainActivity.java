@@ -30,6 +30,8 @@ public final class MainActivity extends Activity {
     private static final boolean NATIVE_MATH;
     static { boolean ok=false; try {System.loadLibrary("atomicgrid_math");ok=true;}catch(UnsatisfiedLinkError ignored){} NATIVE_MATH=ok; }
     private static native boolean nativeUsesRust();
+    private static native long[] nativeMarket(long rng);
+    private static native long[] nativeSurvey(int size,int workers,int[] packed);
     private static native double[] nativeFluid(double a,double v,double d);
     private static native double[] nativeMaterial(double f,double a,double l,double e);
     private static final int EXPORT=41, IMPORT=42, LIMIT=SaveCodec.LIMIT;
@@ -100,6 +102,22 @@ public final class MainActivity extends Activity {
                 catch(RuntimeException ex){message("Visor nativo no disponible");}
             });
             return true;
+        }
+        @JavascriptInterface public String marketStep(long rng){
+            if(!NATIVE_MATH)return null;
+            try{long[] r=nativeMarket(rng);return r==null?null:new org.json.JSONArray(r).toString();}catch(Exception|LinkageError ex){return null;}
+        }
+        @JavascriptInterface public String regionalSurvey(int size,String data){
+            if(!NATIVE_MATH||data==null||data.length()>500000||(size!=10&&size!=20&&size!=50&&size!=100))return null;
+            try{
+                org.json.JSONArray array=new org.json.JSONArray(data);
+                if(array.length()!=size*size*3)return null;
+                int[] packed=new int[array.length()];
+                for(int i=0;i<packed.length;i++){Object v=array.get(i);if(!(v instanceof Number))return null;double n=((Number)v).doubleValue();if(!Double.isFinite(n)||n<0||n>Integer.MAX_VALUE||n!=Math.floor(n))return null;packed[i]=(int)n;}
+                int workers=Math.max(1,Math.min(4,Runtime.getRuntime().availableProcessors()-1));
+                long[] r=nativeSurvey(size,workers,packed);
+                return r==null?null:new org.json.JSONArray(r).toString();
+            }catch(Exception|LinkageError ex){return null;}
         }
         @JavascriptInterface public String mathBackend(){if(!NATIVE_MATH)return "JavaScript";try{return nativeUsesRust()?"Rust":"C++";}catch(LinkageError ex){return "C++";}}
         @JavascriptInterface public String fluidMath(double a,double v,double d){if(!NATIVE_MATH)return null;try{double[] r=nativeFluid(a,v,d);return r==null?null:new org.json.JSONArray(r).toString();}catch(Exception|LinkageError e){return null;}}

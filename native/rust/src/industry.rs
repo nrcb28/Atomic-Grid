@@ -1,0 +1,59 @@
+//! Fictional game economy and generic environmental inventory.
+#[repr(C)]
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub struct Market {pub rng:u32,pub weather:u32,pub cents:u32,pub demand:u32,pub material:u32}
+fn draw(rng:&mut u32)->u64{*rng=rng.wrapping_mul(1664525).wrapping_add(1013904223);u64::from(*rng)}
+#[no_mangle]
+pub extern "C" fn ag_industry_market(mut rng:u32)->Market{
+    const D:u64=1u64<<32;
+    let r=draw(&mut rng);
+    let weather=if r*100<12*D{0}else if r*100<30*D{1}else{2};
+    let cents=6500+if weather==0{1200}else{0}+((draw(&mut rng)*5000+D/2)/D) as u32;
+    let demand=120+(draw(&mut rng)*150/D) as u32;
+    let material=205+(draw(&mut rng)*65/D) as u32;
+    Market{rng,weather,cents,demand,material}
+}
+#[repr(C)]
+#[derive(Clone,Copy,Debug,Default,PartialEq,Eq)]
+pub struct Tile{pub reserve:u32,pub initial:u32,pub restored:u32}
+#[repr(C)]
+#[derive(Clone,Copy,Debug,Default,PartialEq,Eq)]
+pub struct Sector{pub reserve:u64,pub extracted:u64,pub restored:u64}
+fn chunk(input:&[Tile],output:&mut[Sector],size:usize,first:usize){
+    let n=size/10;
+    for (offset,out) in output.iter_mut().enumerate(){
+        let index=first+offset;
+        let x=(index%n)*10;let y=(index/n)*10;
+        let mut sum=Sector::default();
+        for row in y..y+10{for t in &input[row*size+x..row*size+x+10]{
+            sum.reserve+=u64::from(t.reserve);sum.extracted+=u64::from(t.initial-t.reserve);sum.restored+=u64::from(t.restored);
+        }}
+        *out=sum;
+    }
+}
+pub fn survey(input:&[Tile],size:usize,workers:usize)->Option<Vec<Sector>>{
+    if ![10,20,50,100].contains(&size)||input.len()!=size*size||input.iter().any(|t|t.reserve>t.initial||t.restored>t.initial-t.reserve){return None}
+    let count=(size/10).pow(2);let mut result=vec![Sector::default();count];
+    let threads=workers.clamp(1,4).min(count);let block=(count+threads-1)/threads;
+    if threads==1{chunk(input,&mut result,size,0);}
+    else{std::thread::scope(|scope|{for(i,part)in result.chunks_mut(block).enumerate(){scope.spawn(move||chunk(input,part,size,i*block));}});}
+    Some(result)
+}
+/// Safety: JNI provides valid, aligned, disjoint arrays of the supplied lengths.
+#[no_mangle]
+pub unsafe extern "C" fn ag_industry_survey(input:*const Tile,len:usize,size:usize,workers:usize,output:*mut Sector,out_len:usize)->i32{
+    if input.is_null()||output.is_null()||![10,20,50,100].contains(&size)||len!=size*size||out_len!=(size/10).pow(2){return 0}
+    std::panic::catch_unwind(||{
+        let tiles=unsafe{std::slice::from_raw_parts(input,len)};
+        match survey(tiles,size,workers){
+            Some(result)=>{unsafe{std::ptr::copy_nonoverlapping(result.as_ptr(),output,out_len)};1},
+            None=>0
+        }
+    }).unwrap_or(0)
+}
+#[cfg(test)]mod tests{
+use super::*;
+#[test]fn market_bounds(){for seed in [0,1,42,u32::MAX]{let a=ag_industry_market(seed);assert_eq!(a,ag_industry_market(seed));assert!(a.weather<=2);assert!((6500..=12700).contains(&a.cents));assert!((120..270).contains(&a.demand));}}
+#[test]fn survey_parallel(){for size in [10,20,50,100]{let input:Vec<_>=(0..size*size).map(|i|Tile{reserve:(i%71) as u32,initial:100,restored:10}).collect();let a=survey(&input,size,1).unwrap();for w in 2..=4{assert_eq!(a,survey(&input,size,w).unwrap());}assert_eq!(a.iter().map(|x|x.reserve+x.extracted).sum::<u64>(),(size*size*100) as u64);}}
+#[test]fn invalid(){let mut v=vec![Tile::default();100];v[2].reserve=1;assert!(survey(&v,10,4).is_none());assert!(survey(&[],100,4).is_none());}
+}
