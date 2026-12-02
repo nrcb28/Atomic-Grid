@@ -28,3 +28,5 @@ test('appearance and administrative projects do not change the existing virtual 
  let a=site(),b=E.load(E.save(a));b=action(b,{type:'stationTheme',id:1,key:'civic'});b=action(b,{type:'stationProject',id:1,key:'report'});
  a=advance(a,1);b=advance(b,1);assert.equal(a.last.generated,b.last.generated);assert.equal(a.totalEnergy,b.totalEnergy);assert.deepEqual(a.inventory,b.inventory);
 });
+
+test('120 distinct vector variants across exterior themes, levels, condition and lighting',()=>{let signatures=new Set();for(const theme of M.stationThemes)for(const level of [1,2,3])for(const state of ['active','construction','paused','repair','critical'])for(const night of [false,true]){let art=M.sprite('reactor',0,0,{theme,level,night,disabled:state==='paused',construction:state==='construction',condition:state==='critical'?10:state==='repair'?30:100});assert.ok(!/NaN|undefined|<script/.test(art));signatures.add(art);}assert.equal(signatures.size,120);});
