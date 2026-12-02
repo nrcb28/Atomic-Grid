@@ -268,17 +268,23 @@ function sprite(kind,x,y,options={}){
 }
 function thumbnail(kind){return '<svg viewBox="-42 -84 84 108" width="64" height="64" aria-hidden="true">'+sprite(kind,0,0,{detail:false})+'</svg>'}
 function preview(kind,options={}){return '<svg viewBox="-46 -92 92 116" width="100%" height="240" role="img" aria-label="Modelo de instalación">'+sprite(kind,0,0,options)+'</svg>'}
-function terrain(kind,x,y,variant=0){
+function terrain(kind,x,y,variant=0,options={}){
  if(!Number.isFinite(x)||!Number.isFinite(y))return '';
- let v=Number.isInteger(variant)?Math.abs(variant)%3:0;
+ let v=Number.isInteger(variant)?Math.abs(variant)%3:0,hi=options.detail!==false,night=options.night===true;
  let shape=kind==='water'?line(-17,-3,-5,-9,'#70a6be',1)+line(3,5,15,-1,'#70a6be',1):kind==='hill'?polygon('-28,4 -18,-8 -8,4','#a0956a')+polygon('12,3 22,-9 31,3','#a0956a'):kind==='land'?(v===0?tree(-23,1):v===1?circle(-24,0,3,'#9cc18a')+circle(21,2,3,'#9cc18a'):line(-23,2,-20,-4,'#a6c38a',2)+line(22,4,25,-2,'#a6c38a',2)):'';
+ if(hi){
+  if(kind==='water'){for(let j=0;j<4;j++){let px=-25+j*13,py=(j%2)*5-3;shape+=line(px,py,px+9,py-3,'#92c4d2',.7)+line(px+2,py+4,px+7,py+2,'#3b83a6',.7)}}
+  else if(kind==='hill'||kind==='rock'){shape+=polygon('-29,5 -24,-2 -15,2 -20,7','#746f60')+polygon('-24,-2 -20,-8 -12,-3 -15,2','#b0aa8c')+polygon('13,6 18,-2 26,1 23,9','#7e8174')+line(18,-2,22,-6,'#c2b9a1',.9)}
+  else if(kind==='land'){for(let j=0;j<6;j++){let px=(j%3)*15-18,py=Math.floor(j/3)*8-3;shape+=line(px,py,px-2,py-3,'#719a68',.9)+line(px,py,px+2,py-4,'#9fb781',.9)}if(v===2)shape+=circle(19,1,3,'#58875c')+circle(17,-1,2.4,'#8eaf76');}
+ }
+ if(night)shape=shape.replace(/(fill|stroke)="(#[0-9a-f]{6})"/gi,(_,attr,c)=>attr+'="'+nightColor(c)+'"');
  return '<g pointer-events="none" transform="translate('+x+' '+y+')" opacity=".65">'+shape+'</g>';
 }
 function vehicle(kind){
- if(kind==='sea')return polygon('-15,1 -9,-5 12,-5 16,0 9,6 -9,6','#386b8d')+rect(-5,-9,9,5,'#d2e0e6',1)+rect(4,-4,7,3,'#d49c70',1);
- if(kind==='air')return polygon('-13,0 2,-2 7,-12 10,-12 8,-2 16,0 16,3 7,4 9,11 6,11 1,4 -13,3','#d9e7ed');
- if(kind==='rail')return rect(-11,-5,9,10,'#b7a3e6',2)+rect(0,-5,11,10,'#d9b8ff',2)+line(-2,0,0,0,'#243742',2)+circle(-8,5,2,'#14242b')+circle(6,5,2,'#14242b');
- if(kind==='road')return rect(-9,-5,10,9,'#dfa86c',2)+rect(1,-5,7,9,'#f1d2a4',2)+rect(3,-4,4,3,'#5d8195',1)+circle(-6,5,2,'#14242b')+circle(5,5,2,'#14242b');
+ if(kind==='sea')return polygon('-19,1 -11,-7 13,-7 20,-1 12,7 -12,7','#244a68')+polygon('-16,-1 -10,-5 12,-5 17,-1 10,3 -11,3','#638a9f')+rect(-11,-9,10,7,'#c0d0d5',1)+rect(-9,-12,6,3,'#8baebb',1)+rect(-8,-8,3,2,'#466575')+rect(1,-5,6,4,'#c39264',1)+rect(8,-5,6,4,'#a6b0bd',1)+line(0,-5,0,-12,'#d4cfc1',1)+line(0,-12,6,-12,'#d4cfc1',1)+circle(-13,2,1.3,'#e5cda0')+line(-16,7,-24,8,'#94c2d4',.75);
+ if(kind==='air')return polygon('-18,0 -12,-3 1,-4 8,-15 12,-15 9,-4 22,-1 24,1 20,3 9,4 12,14 8,14 1,4 -12,3 -18,2','#c9dce6')+polygon('-13,-2 19,-1 22,1 -12,1','#e9eff1')+polygon('-17,0 -12,-8 -8,-8 -10,0','#7e9cad')+rect(16,-1,4,2,'#4e7085',1)+line(-7,1,13,1,'#7395a9',.7)+circle(9,-9,1.2,'#e19a83')+circle(9,10,1.2,'#82c8a9');
+ if(kind==='rail')return rect(-17,-5,11,10,'#a6a6c0',2)+rect(-4,-5,12,10,'#c3a9d8',2)+rect(10,-6,9,11,'#98a9c1',2)+line(-6,0,-4,0,'#243742',2)+line(8,0,10,0,'#243742',2)+rect(14,-4,3,4,'#5d8195',1)+line(-14,-3,-9,-3,'#d5dbe2',.8)+line(-1,-3,5,-3,'#e1d2e7',.8)+circle(-14,5,2,'#14242b')+circle(-8,5,2,'#14242b')+circle(1,5,2,'#14242b')+circle(15,5,2,'#14242b');
+ if(kind==='road')return rect(-13,-6,14,10,'#b28b60',2)+rect(-12,-7,12,3,'#ebc48e',1)+rect(2,-5,9,9,'#f1d2a4',2)+rect(5,-4,4,4,'#5d8195',1)+line(-11,-2,-1,-2,'#e6be8b',.65)+circle(-10,5,2.4,'#14242b')+circle(-3,5,2.4,'#14242b')+circle(7,5,2.4,'#14242b')+circle(10,1,1,'#fff0c4');
  return '';
 }
 function weatherOverlay(weather,day,detail=true){
