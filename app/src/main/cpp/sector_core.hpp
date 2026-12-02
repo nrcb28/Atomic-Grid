@@ -175,7 +175,8 @@ inline std::vector<Vertex> mesh2dDetailed(std::string_view raw){
         case Style::freight:
             prism(a-.08f,b+.035f,w*.72f,d*.72f,h*.75f,c);prism(a+.19f,b-.06f,.09f,.045f,.09f,warm);
             prism(a+.09f,b+.045f,.025f,.015f,h+.10f,metal);prism(a+.19f,b+.045f+h,.12f,.035f,.03f,warm);
-            if(spec.style==Style::port)diamond(a-.03f,b-.15f,.20f,.065f,terrain[2]);break;
+            if(spec.style==Style::port){diamond(a-.03f,b-.15f,.20f,.065f,terrain[2]);}
+            break;
         case Style::utility:
             prism(a-.06f,b,w*.85f,d,h,c);prism(a+.21f,b+.025f,.065f,.035f,h*.82f,metal);prism(a+.12f,b-.09f,.065f,.035f,.09f,warm);break;
         case Style::shed:
