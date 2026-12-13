@@ -18,3 +18,10 @@ test('animation counts obey selected profile and pause',()=>{let m=mount();m.run
 test('expanded world includes minimap with every sector without drawing extra tiles',()=>{let m=mount();m.run("act({type:'expandWorld',size:100})");assert.equal((m.el('content').innerHTML.match(/data-sector=/g)||[]).length,100);assert.equal((m.el('content').innerHTML.match(/data-tile=/g)||[]).length,100)});
 test('diagnostic page handles unavailable native data and displays provided values',()=>{let m=mount();m.run("tab='settings';render()");assert.ok(m.el('content').innerHTML.includes('Diagnóstico local'));assert.ok(m.el('content').innerHTML.includes('No disponible'));m.run("diagnostic={cores:8,battery:75,thermal:'Normal'};render()");assert.ok(m.el('content').innerHTML.includes('75%'));assert.ok(m.el('content').innerHTML.includes('Normal'))});
 test('manual graphics selection unaffected by slow samples and automatic leaves game state intact',()=>{let m=mount();let before=m.run('E.save(s)');m.run("qualityMode='high';profile='high';for(let i=0;i<30;i++)sampleRender(100)");assert.equal(m.run('profile'),'high');m.run("qualityMode='auto';adaptiveState=P.adaptiveStart('high');for(let i=0;i<40;i++)sampleRender(100)");assert.equal(m.run('profile'),'eco');assert.equal(m.run('E.save(s)'),before)});
+
+test('minimap reports occupancy and marks one current sector', () => {
+  const m = mount();
+  const html = m.run('minimap()');
+  assert.match(html, /\d+ con instalaciones/);
+  assert.equal((html.match(/aria-current="true"/g) || []).length, 1);
+});
