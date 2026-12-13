@@ -32,6 +32,8 @@ jobs:
           javac -d /tmp/atomic-java app/src/main/java/com/atomicgrid/game/SaveCodec.java native/java/SaveCodecTest.java
           java -cp /tmp/atomic-java SaveCodecTest
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
       - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - if: matrix.nativeMath == 'true'
         run: sdkmanager 'ndk;27.2.12479018' 'cmake;3.22.1'
